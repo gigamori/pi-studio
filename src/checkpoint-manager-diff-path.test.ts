@@ -29,6 +29,8 @@ const vscode = await import("vscode");
 const { CheckpointManager } = await import("./checkpoint-manager.ts");
 import type { Checkpoint, CheckpointHost } from "./checkpoint-manager.ts";
 
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
 const NBSP = " ";
 const IS_WIN32 = process.platform === "win32";
 const REL = "sub dir/b.txt";

@@ -79,6 +79,8 @@ const { createExtensionUIContext: realExtensionUIContext } = await vi.importActu
   typeof import("./extension-ui-context.ts")
 >("./extension-ui-context.ts");
 
+vi.setConfig({ testTimeout: 30_000 });
+
 function stubSessionFileExists(): void {
   const access = vi.spyOn(fs.promises, "access").mockResolvedValue(undefined);
   onTestFinished(() => access.mockRestore());

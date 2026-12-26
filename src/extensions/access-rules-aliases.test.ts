@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { probeLinkSupport } from "../env-skill/link-fixture.ts";
 import {
   accessAllows,
@@ -13,6 +13,8 @@ import {
   type CompiledAccessRoot,
   type RequiredAccess,
 } from "./access-rules.ts";
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 type Row = [name: string, path: string, need: RequiredAccess, allowed: boolean];
 

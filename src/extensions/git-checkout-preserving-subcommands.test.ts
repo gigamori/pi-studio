@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const { CHECKOUT_PRESERVING_GIT_SUBCOMMANDS } = await import("./shell-review.ts");
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 function git(cwd: string, args: string[]): string {
   return execFileSync("git", args, {

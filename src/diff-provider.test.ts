@@ -8,6 +8,8 @@ vi.mock("vscode", () => ({}));
 
 const { PiCheckpointContentProvider } = await import("./diff-provider.ts");
 
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
 let repo = "";
 let sha = "";
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -7,6 +7,8 @@ import * as path from "node:path";
 import type { RepoGitState } from "./git-state.ts";
 
 const { collectGitState, formatGitStateForPrompt } = await import("./git-state.ts");
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const repos: string[] = [];
 

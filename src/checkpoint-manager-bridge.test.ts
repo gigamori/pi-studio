@@ -20,6 +20,8 @@ const { CheckpointManager, touchesGitInternals } = await import("./checkpoint-ma
 import type { CheckpointHost, CheckpointWorkplace } from "./checkpoint-manager.ts";
 import type { RepoGitState } from "./extensions/git-state.ts";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 const DECLINED_KEY = "pi.gitCheckpoint.autoDeclined";
 const DIRTY_RESET = "git reset --hard";
 

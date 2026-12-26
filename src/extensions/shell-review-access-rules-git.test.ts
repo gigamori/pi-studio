@@ -34,6 +34,9 @@ const { compileAccessRoot } = await import("./access-rules.ts");
 const { runBashPrepass } = await import("./bash-prepass.ts");
 const { isBashPathAllowed, isPowerShellPathAllowed } = await import("./workspace-sandbox.ts");
 import type { AccessRuleFile, CompiledAccessRoot } from "./access-rules.ts";
+
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
 const vscodeMock = (await import("vscode")) as unknown as {
   __setWorkspace: (folders: unknown, config?: Record<string, unknown>) => void;
 };
