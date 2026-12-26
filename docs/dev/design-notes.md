@@ -2,6 +2,55 @@
 
 設計判断の記録・解決済み問題の経緯・実装時に踏んだ罠のアーカイブ。**現在も未解決の問題・制約は [known-issues.md](known-issues.md)**、機能追加の手順は [extending.md](extending.md) を参照。本書の各節は「なぜ今の実装がこうなっているか」を将来の変更時に参照するためのもの。
 
+## `pnpm test` のワーカー数を 8 に固定する（2026-12-27）
+
+規則の現在形は [test-constraints.md](test-constraints.md) の「At the default worker count the real-git test files slow each other past their limits」。ここには経緯、測定、決めた理由、採らなかった案を残す。
+
+**背景**: 0.1.1 の VSIX を作る手順の `pnpm test` が、3 回続けて落ちた。機械は論理 CPU 16（8 コア）で、vitest 4.1.7 の既定のワーカー数は 15。落ちたテストは毎回別で、どれも実 git を呼ぶファイルにあった。
+
+| 回  | 親の commit | `vitest run` の所要 | 落ちたテスト                                                                                                                                                                                                             |
+| --- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `e31373c`   | 156.68 s            | `src/extensions/shell-review-checkpoint-integration.test.ts` と `src/extensions/shell-review-decider-checkpoint-integration.test.ts` の 7 件（5 s の timeout が 6 件、表明の失敗が 1 件）                                |
+| 2   | `6dba51a`   | 162.29 s            | `src/checkpoint-manager-bridge.test.ts` の 2 件（5 s の timeout）                                                                                                                                                        |
+| 3   | `216b0be`   | 233.10 s            | `src/checkpoint-manager-access-rules.test.ts` の 1 件（30 s の timeout、所要 32654 ms）と、`src/chat-panel-provider-checkpoint-diff.test.ts` の 1 件（`vi.waitFor` の中の表明が通らないまま待ちが尽きた、所要 10194 ms） |
+
+回の間に timeout を 2 度足した。`6dba51a` は 1 回目の 2 ファイルに `vi.setConfig({ testTimeout: 30_000 })` を置き、`216b0be` は実 git を使う 11 ファイルを 30 s にした（うち 7 箇所は `hookTimeout` も 30 s）。それでも 3 回目は、すでに 30 s の予算を持つテストと、テストの制限時間の外にある `vi.waitFor` の待ちで落ちた。
+
+**測定**（2026-12-27、pi-studio `216b0be`、442 ファイル・14,061 件、Windows 11、Ryzen 9 7940HS、Node v24.22.1。main checkout で `vitest run` を幅ごとに 1 回。HOME と TEMP は専用の一時ディレクトリへ向けた）:
+
+| ワーカー   | 壁時間   | テストの所要の合計 | 5 s を超えたテスト | 10 s を超えたテスト | 最も遅いテスト | 結果                         |
+| ---------- | -------- | ------------------ | ------------------ | ------------------- | -------------- | ---------------------------- |
+| 15（既定） | 182.59 s | 1636.70 s          | 83 件              | 26 件               | 18331 ms       | 1 件失敗（timeout ではない） |
+| 8          | 200.66 s | 941.43 s           | 36 件              | 1 件                | 19339 ms       | 全件通過                     |
+| 4          | 353.81 s | 753.14 s           | 11 件              | 0 件                | 6935 ms        | 全件通過                     |
+
+- 15 の回の失敗 1 件は `src/core/shared-host-download.test.ts` の表明で、測定の側が HOME をスラッシュ区切りで渡したことによる。8 と 4 の回はバックスラッシュで渡した。
+- 名前に `checkpoint`・`shell-review`・`worktree`・`git` を含む 58 ファイルが、ファイルごとの所要の合計の大半を占める（15 で 1540 s 中 1276 s、8 で 886 s 中 693 s、4 で 689 s 中 499 s）。15 の回は、上位 13 ファイル（355 件、全体の 2.5%）だけで 1540 s 中 1169 s。
+- 壁時間を決めるのは最も遅い 1 ファイルで、`src/checkpoint-manager-restore-confirm.test.ts` は 15 で 168596 ms、8 で 113454 ms。
+
+**決定**: `vitest.config.ts` の `test.maxWorkers` を 8 にする。
+
+- 幅を 15 から 8 に下げると、壁時間は約 10% 延び、テストの所要の合計は約 4 割減り、5 s を超えるテストは 83 件から 36 件、10 s を超えるテストは 26 件から 1 件になる。
+- 8 は、この機械の物理コアの数と同じ。4 まで下げると 5 s を超えるテストは 11 件になるが、壁時間が 353.81 s になる。
+- config に置くのは、開発時の `pnpm test` も同じ幅で流すため。2026-12-26 の作業（「pi-studio の subagent の services cache を `ChildServicesCache` に寄せた」の節）は、既定の幅では実 git の checkpoint のテストが時間切れになるので、手で `--maxWorkers=6` を付けていた。
+- 「負荷のもとで落ちるテスト」の節（2026-11-18）は、ワーカー数を 8 程度に抑える案を、所要が延びるとして採らなかった（当時は 288 ファイル・8589 件で、8 で約 75 s、既定で約 58 s）。その後スイートは 442 ファイル・14,061 件になり、`src/checkpoint-manager-restore-confirm.test.ts` の最も遅いテストは、既定の全体で 3424 ms から 14622 ms に延びた（延びた理由は切り分けていない）。timeout を足す対処が 2 度続けて別のファイルの失敗に追いつかなかったので、判断を改めた。
+
+### 採らなかった案
+
+- 全体の `testTimeout` を上げる: 3 回目の 1 件は `vi.waitFor` の待ちで落ちており、テストの制限時間を延ばしても通らない。本当に止まったテストの発見も遅れる。
+- ファイルごとの timeout を足し続ける: 2 度足して、3 回目は別のファイルで落ちた。
+- VSIX を作る手順の側でだけ `--maxWorkers=8` を付ける: 開発時の `pnpm test` が既定の幅のまま残る。
+- 実 git を使うファイルだけを別の project に分けて幅を絞る: vitest 4.1.7 で project ごとにワーカー数を変えられるかを確かめていない。
+- 実 git のテストを減らす、fixture を使い回す、git の呼び出しを減らす: テストが 1 件ずつ何を守っているかを読む必要があり、この変更では扱っていない。
+
+### 検証と限界
+
+- config の解決値を vitest の `resolveConfig` で読んだ。この変更を入れた worktree は `maxWorkers` が 8、変更の無い main checkout（対照）は未設定で、この機械では既定の 15 になる。どちらも `setupFiles` は 1 件で、読まれたのはその checkout の `vitest.config.ts`。
+- vitest 4.1.7 の `resolveMaxWorkers` は、config の `maxWorkers` を先に読み、無ければ CPU 数から決める（ソースで確認）。
+- 全体の実行で確かめたのは、同じ commit に `--maxWorkers=8` を付けた 1 回（上の表）。config に書いた形での全体の実行は、この変更の時点では流していない。
+- 各幅の測定は 1 回ずつ。8 でも 19339 ms のテストが 1 件あり、落ちないことの証明ではない。
+- 3 回目の回が 233.10 s と、同じ commit の測定（182.59 s）より長かった理由は確かめていない。ほかのプロセスの負荷と、常駐の検査の影響は測っていない。
+
 ## `<markdown-block>` の生 HTML の守りを marked の Tokenizer に移す: `<…>` の宛先、画像の alt、autolink、コメント（2026-12-26）
 
 assistant の答えの `[x](<docs/my file.md>)`（空白を含む宛先を `<…>` で囲む CommonMark の書き方）が link にならず、生の文字のまま出た。中の `file.md` だけが linkify の path の span になり、押すと `Cannot open file.md` になった。原因は mini-lit 0.2.1 の `MarkdownBlock.render()` の `escapeHtml`（既定 true）の前処理で、marked に渡す前に `/<(\w+)([^>]*)>/g` を `&lt;$1$2&gt;` に置き換えるため、marked は `&lt;docs/my file.md&gt;` を読んだ（前処理の有無で症状が切り替わることを happy-dom で確かめた）。同じ前処理で、空白の無い `[x](<docs/file.md>)` は `href="<docs/file.md>"` の壊れた link になり、`<https://example.com>`・`<me@example.com>` は `<` `>` が画面に残った。設計レビューで、もともとある穴も見つけた。marked 16.4.2 の `Renderer.image` は alt を escape せずに `alt="…"` に入れるので、`![a" onerror="alert(1)](x)` で `<img>` に任意の属性（`onerror`・`style`・`data-path`）が付いた。前処理は `<` しか書き換えないので防げなかった。

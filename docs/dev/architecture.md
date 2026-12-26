@@ -225,7 +225,7 @@ pi-studio/
 │   └── check-web-graph.cjs       # lint 時の web graph 検査（§ below。`src/core/` と `src/browser/` と `workspace-toggle-notice.ts`・`access-rules-notice.ts`・`web-host-ipc.ts`・`build-id.ts` の閉包が `vscode` を値で import すれば失敗）
 ├── dist/                         # Build output (gitignored)
 ├── rolldown.config.ts            # Build config
-├── vitest.config.ts              # Test config (setupFiles, plus the resolve.alias for the llama-extension import; discovery stays default)
+├── vitest.config.ts              # Test config (setupFiles, maxWorkers, plus the resolve.alias for the llama-extension import; discovery stays default)
 ├── vitest.eval.config.ts         # Eval harness の test config（`**/*.eval.ts` だけを集める。`setupFiles` は `vitest.config.ts` と同じ、`testTimeout` は 600 秒。実 API の課金あり・手動起動）
 ├── package.json                  # Extension manifest
 └── tsconfig.json                 # TypeScript config（`include` は src と eval の両方。eval/ はビルド対象外だが型検査対象）

@@ -1358,6 +1358,40 @@ on the git-backed describe of `src/chat-panel-provider-addressing.test.ts`.
 `src/chat-panel-provider-worktree-binding.integration.test.ts` does not rely on
 it: each of its tests passes its own 30 s.
 
+### At the default worker count the real-git test files slow each other past their limits
+
+vitest 4.1.7 gives `vitest run` one worker fewer than the logical CPUs when
+`maxWorkers` is not set (`Math.max(numCpus - 1, 1)`, with `numCpus` from
+`os.availableParallelism()`): 15 on a 16-CPU machine. `vitest.config.ts` sets
+`maxWorkers: 8`.
+
+The test files that drive a real `git` (the checkpoint, worktree-binding and
+shell-review integration files) start a process for every git call. At 15
+workers they run side by side and all of them slow down, until a test passes its
+time limit. Which test that is differs from run to run, and a test with a 30 s
+limit is not exempt.
+
+Measured on 2026-12-27 at pi-studio `216b0be` (442 files, 14,061 tests) on
+Windows 11 with a Ryzen 9 7940HS (8 cores, 16 logical CPUs) and Node v24.22.1,
+one `vitest run` per width:
+
+| Workers      | Wall time | Sum of test time | Tests over 5 s | Tests over 10 s | Slowest test |
+| ------------ | --------- | ---------------- | -------------- | --------------- | ------------ |
+| 15 (default) | 183 s     | 1637 s           | 83             | 26              | 18.3 s       |
+| 8            | 201 s     | 941 s            | 36             | 1               | 19.3 s       |
+| 4            | 354 s     | 753 s            | 11             | 0               | 6.9 s        |
+
+No test ran out of time in these three runs. At 15 workers the 58 files with
+`checkpoint`, `shell-review`, `worktree` or `git` in their name took 1276 s of
+the 1540 s summed over all files. Three `pnpm test` runs at 15 workers earlier
+that day ended with 6, 2 and 1 tests over their time limit, each time in other
+files of that group; the last of them had a 30 s limit. Eight workers lower the
+load and do not remove it, and each width was measured once.
+
+The default was read in vitest 4.1.7 (`resolveMaxWorkers` in
+`dist/chunks/cli-api.*.js`), which takes `maxWorkers` from the config before it
+falls back to the CPU count. Not pinned.
+
 ## Test environment: happy-dom
 
 ### There is no `Highlight` / `CSS.highlights`
