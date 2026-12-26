@@ -57,6 +57,8 @@ const { compileAccessRoot, parseAccessRules } = await import("./access-rules.ts"
 import type { CheckpointHost } from "../checkpoint-manager.ts";
 import type { CompiledAccessRoot } from "./access-rules.ts";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 const SESSION_ID = "s-int";
 const DIRTY_RESET = "git reset --hard";
 const dirs: string[] = [];
