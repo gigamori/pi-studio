@@ -1,0 +1,154 @@
+name: publish
+
+# Publishes the extension as a pre-release on a tag pi-studio@<version>, e.g. pi-studio@0.1.0.
+# The trusted-publisher settings of the VS Code Marketplace and of Open VSX name this file, and
+# the environment below, so do not rename either.
+#
+# While the repositories are private, the default token cannot read a sibling. Set the secret
+# SIBLING_CHECKOUT_TOKEN as described in ci.yml.
+
+on:
+  push:
+    tags:
+      - "pi-studio@*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pi-studio
+          fetch-depth: 0
+
+      - name: Resolve the tag to a version
+        id: tag
+        working-directory: pi-studio
+        run: node scripts/ci/resolve-tag.mjs
+
+      - name: Require the tagged commit to be on main
+        working-directory: pi-studio
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Read the pins of the sibling repositories
+        id: pins
+        working-directory: pi-studio
+        run: |
+          echo "webui=$(node -p "require('./.github/pins.json')['pi-web-ui']")" >> "$GITHUB_OUTPUT"
+          echo "webhost=$(node -p "require('./.github/pins.json')['pi-studio-web-host']")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gigamori/pi-web-ui
+          ref: ${{ steps.pins.outputs.webui }}
+          path: pi-web-ui
+          token: ${{ secrets.SIBLING_CHECKOUT_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gigamori/pi-studio-web-host
+          ref: ${{ steps.pins.outputs.webhost }}
+          path: pi-studio-web-host
+          token: ${{ secrets.SIBLING_CHECKOUT_TOKEN || github.token }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: pi-studio/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pi-studio/pnpm-lock.yaml
+
+      - name: Build pi-web-ui
+        working-directory: pi-web-ui
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Install pi-studio
+        working-directory: pi-studio
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the web host
+        working-directory: pi-studio-web-host
+        run: npm ci --ignore-scripts
+
+      - name: Lint, type-check and test
+        working-directory: pi-studio
+        run: |
+          pnpm build
+          pnpm test
+
+      - name: Package the pre-release and check the VSIX
+        working-directory: pi-studio
+        run: |
+          pnpm build
+          node scripts/bundle-web-host.cjs
+          node scripts/copy-vendor.cjs
+          pnpm exec vsce package --pre-release --no-dependencies
+          node scripts/check-vsix.cjs --content
+
+      - name: Require that the VSIX is marked as a pre-release
+        working-directory: pi-studio
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          unzip -p "pi-studio-$VERSION.vsix" extension.vsixmanifest | grep -q 'Microsoft.VisualStudio.Code.PreRelease'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: pi-studio/pi-studio-${{ steps.tag.outputs.version }}.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: vsix-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: vsix
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Publish to the VS Code Marketplace
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: npx --yes @vscode/vsce@4 publish --packagePath "vsix/pi-studio-$VERSION.vsix" --oidc
+
+      # The first version of the extension on Open VSX is published by hand, because a trusted
+      # publisher can only be registered after a first version exists. When this version is
+      # already there, skip it instead of failing.
+      - name: Publish to Open VSX
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://open-vsx.org/api/gigamori/pi-studio/$VERSION")
+          case "$status" in
+            200) echo "gigamori.pi-studio@$VERSION is already on Open VSX: skipped." ;;
+            404) npx --yes ovsx@1 publish "vsix/pi-studio-$VERSION.vsix" --trusted-publishing ;;
+            *) echo "Open VSX answered $status for the version check"; exit 1 ;;
+          esac

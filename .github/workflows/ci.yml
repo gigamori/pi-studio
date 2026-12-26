@@ -1,0 +1,85 @@
+name: ci
+
+# pi-studio is built next to pi-web-ui (its chat UI components) and pi-studio-web-host (the web
+# host that the VSIX carries for Restricted access). The commits of both are pinned in
+# .github/pins.json.
+#
+# While the repositories are private, the default token cannot read a sibling. Set the secret
+# SIBLING_CHECKOUT_TOKEN (a fine-grained token with read access to the Contents of
+# gigamori/pi-web-ui and gigamori/pi-studio-web-host only). Public siblings need no secret.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pi-studio
+
+      - name: Read the pins of the sibling repositories
+        id: pins
+        working-directory: pi-studio
+        run: |
+          echo "webui=$(node -p "require('./.github/pins.json')['pi-web-ui']")" >> "$GITHUB_OUTPUT"
+          echo "webhost=$(node -p "require('./.github/pins.json')['pi-studio-web-host']")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gigamori/pi-web-ui
+          ref: ${{ steps.pins.outputs.webui }}
+          path: pi-web-ui
+          token: ${{ secrets.SIBLING_CHECKOUT_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gigamori/pi-studio-web-host
+          ref: ${{ steps.pins.outputs.webhost }}
+          path: pi-studio-web-host
+          token: ${{ secrets.SIBLING_CHECKOUT_TOKEN || github.token }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: pi-studio/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pi-studio/pnpm-lock.yaml
+
+      - name: Build pi-web-ui
+        working-directory: pi-web-ui
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: Install pi-studio
+        working-directory: pi-studio
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the web host
+        working-directory: pi-studio-web-host
+        run: npm ci --ignore-scripts
+
+      - name: Lint, type-check and test
+        working-directory: pi-studio
+        run: |
+          pnpm build
+          pnpm test
+
+      - name: Package the extension and check the VSIX
+        working-directory: pi-studio
+        run: pnpm package

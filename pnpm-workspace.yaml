@@ -1,0 +1,8 @@
+# Pins for four transitive dependencies. The development repository has its own
+# pnpm-workspace.yaml, which also points the registry packages at sibling checkouts of pi and
+# pi-extensions; this one has no `file:` entry, so every package comes from the registry.
+overrides:
+  "pi-studio>yaml": 2.9.0
+  "@gigamori/pi-role-mode>yaml": 2.9.0
+  "@gigamori/pi-tools-yaml-dispatcher>yaml": 2.9.0
+  "@aws-sdk/client-bedrock-runtime>@aws-sdk/credential-provider-node": 3.972.82
