@@ -55,7 +55,7 @@
     "@earendil-works/pi-tui": "1.11.0",
     "@gigamori/pi-btw": "0.1.1",
     "@gigamori/pi-claude-agent-sdk": "0.1.4",
-    "@gigamori/pi-child-session-core": "0.1.2",
+    "@gigamori/pi-child-session-core": "0.1.3",
     "@gigamori/pi-decision-models": "0.1.2",
     "@gigamori/pi-llm-wiki": "0.1.1",
     "@gigamori/pi-model-prompts": "0.1.1",
