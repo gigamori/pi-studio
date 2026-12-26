@@ -1,0 +1,14 @@
+# deny by default: exclude everything, then re-include distribution assets
+**
+
+# runtime assets. extglob !(*.map) re-includes everything under dist EXCEPT source maps (the
+# Open in Browser page's web-theme.css is included). vsce's negate is an order-independent union,
+# so a trailing deny is dead — an excluded file must simply never match a negate.
+!dist/**/!(*.map)
+!assets/**
+
+# vsce implicit includes must be re-negated under deny-by-default
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE

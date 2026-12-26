@@ -1,0 +1,1182 @@
+{
+  "lmstudio": {
+    "id": "lmstudio",
+    "name": "LMStudio",
+    "doc": "https://lmstudio.ai/models",
+    "env": ["LMSTUDIO_API_KEY"],
+    "models": {
+      "openai/gpt-oss-20b": {
+        "id": "openai/gpt-oss-20b",
+        "canonical_id": "openai/gpt-oss-20b",
+        "type": "chat",
+        "name": "GPT OSS 20B",
+        "description": "Open-weight GPT model for self-hosted reasoning and instruction-following workloads",
+        "family": "gpt-oss",
+        "open_weights": true,
+        "knowledge": "2024-06",
+        "release_date": "2025-08-05",
+        "last_updated": "2025-08-05",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high"]
+          },
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 131072,
+          "output": 131072
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0
+            },
+            "output": {
+              "price": 0
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "responses": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai",
+              "opencodeai": "@opencode/ai/providers/openai-compatible/responses"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      },
+      "qwen/qwen3-30b-a3b-2507": {
+        "id": "qwen/qwen3-30b-a3b-2507",
+        "canonical_id": "alibaba/qwen3-30b-a3b-instruct-2507",
+        "type": "chat",
+        "name": "Qwen3 30B A3B 2507",
+        "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
+        "family": "qwen",
+        "open_weights": true,
+        "release_date": "2025-07-28",
+        "last_updated": "2025-07-28",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": false
+          },
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 262144,
+          "output": 16384
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0
+            },
+            "output": {
+              "price": 0
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "responses": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai",
+              "opencodeai": "@opencode/ai/providers/openai-compatible/responses"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      },
+      "qwen/qwen3-coder-30b": {
+        "id": "qwen/qwen3-coder-30b",
+        "canonical_id": "alibaba/qwen3-coder-30b-a3b-instruct",
+        "type": "chat",
+        "name": "Qwen3 Coder 30B",
+        "description": "Qwen coding model for software agents, repository edits, and code reasoning",
+        "family": "qwen-coder",
+        "open_weights": true,
+        "release_date": "2025-07-31",
+        "last_updated": "2025-07-31",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": false
+          },
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 262144,
+          "output": 65536
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0
+            },
+            "output": {
+              "price": 0
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "responses": {
+            "base_url": "http://127.0.0.1:1234/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai",
+              "opencodeai": "@opencode/ai/providers/openai-compatible/responses"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "vivgrid": {
+    "id": "vivgrid",
+    "name": "Vivgrid",
+    "doc": "https://docs.vivgrid.com/models",
+    "env": ["VIVGRID_API_KEY"],
+    "models": {
+      "gpt-6-astra": {
+        "id": "gpt-6-astra",
+        "canonical_id": "openai/gpt-6-astra",
+        "type": "chat",
+        "name": "GPT-6 Astra",
+        "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
+        "family": "gpt-astra",
+        "open_weights": false,
+        "knowledge": "2026-04-30",
+        "release_date": "2026-09-04",
+        "last_updated": "2026-09-04",
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high", "xhigh", "max"]
+          },
+          "structured_output": true,
+          "temperature": false,
+          "top_p": false,
+          "top_k": false,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1050000,
+          "input": 922000,
+          "output": 128000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 10,
+              "cache": {
+                "read": 1,
+                "write": 12.5
+              },
+              "overrides": [
+                {
+                  "when": {
+                    "context": {
+                      "gt": 272000
+                    }
+                  },
+                  "price": 20,
+                  "cache": {
+                    "read": 2,
+                    "write": 25
+                  }
+                }
+              ]
+            },
+            "output": {
+              "price": 50,
+              "overrides": [
+                {
+                  "when": {
+                    "context": {
+                      "gt": 272000
+                    }
+                  },
+                  "price": 75
+                }
+              ]
+            }
+          }
+        },
+        "api": {
+          "responses": {
+            "base_url": "https://api.vivgrid.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai",
+              "opencodeai": "@opencode/ai/providers/openai/responses"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "chat-completions": {
+            "base_url": "https://api.vivgrid.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "responses"
+      },
+      "claude-fable-5": {
+        "id": "claude-fable-5",
+        "canonical_id": "anthropic/claude-fable-5",
+        "type": "chat",
+        "name": "Claude Fable 5",
+        "description": "Claude model for creative writing, analysis, and controlled agent workflows",
+        "family": "claude-fable",
+        "open_weights": false,
+        "knowledge": "2026-01-31",
+        "release_date": "2026-06-09",
+        "last_updated": "2026-06-09",
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high", "xhigh", "max"]
+          },
+          "structured_output": true,
+          "temperature": false,
+          "top_p": false,
+          "top_k": false,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 128000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 10,
+              "cache": {
+                "read": 1.25,
+                "write": 12.5
+              }
+            },
+            "output": {
+              "price": 50
+            }
+          }
+        },
+        "api": {
+          "messages": {
+            "base_url": "https://api.vivgrid.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/anthropic",
+              "opencodeai": "@opencode/ai/providers/anthropic-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "chat-completions": {
+            "base_url": "https://api.vivgrid.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "messages"
+      }
+    }
+  },
+  "chutes": {
+    "id": "chutes",
+    "name": "Chutes",
+    "doc": "https://llm.chutes.ai/v1/models",
+    "env": ["CHUTES_API_KEY"],
+    "models": {
+      "orcarouter/Qwen3.8-27B-Uncensored-TEE": {
+        "id": "orcarouter/Qwen3.8-27B-Uncensored-TEE",
+        "canonical_id": "alibaba/qwen3.8-27b",
+        "type": "chat",
+        "name": "Qwen3.8 27B Uncensored TEE",
+        "description": "Dense 27B vision-language model for coding, agent tasks, and image and video understanding",
+        "family": "qwen",
+        "open_weights": true,
+        "release_date": "2026-08-14",
+        "last_updated": "2026-08-14",
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "toggle": true,
+            "effort": ["low", "medium", "xhigh"]
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 262144,
+          "output": 65536
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0.06,
+              "cache": {
+                "read": 0.03
+              }
+            },
+            "output": {
+              "price": 1.5
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://llm.chutes.ai/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      },
+      "deepseek-ai/DeepSeek-V4-Pro-0813": {
+        "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
+        "canonical_id": "deepseek/deepseek-v4-pro-0813",
+        "type": "chat",
+        "name": "DeepSeek V4 Pro 0813",
+        "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
+        "family": "deepseek-pro",
+        "open_weights": true,
+        "release_date": "2026-08-13",
+        "last_updated": "2026-08-22",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "toggle": true,
+            "effort": ["low", "high", "max"]
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 393216
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0.85,
+              "cache": {
+                "read": 0.15
+              }
+            },
+            "output": {
+              "price": 2.65
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://llm.chutes.ai/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "powerspring": {
+    "id": "powerspring",
+    "name": "Powerspring",
+    "doc": "https://powerspring.eu/models",
+    "env": ["POWERSPRING_API_KEY"],
+    "models": {
+      "qwen3.8-27b": {
+        "id": "qwen3.8-27b",
+        "canonical_id": "alibaba/qwen3.8-27b",
+        "type": "chat",
+        "name": "Qwen3.8 27B",
+        "description": "Dense 27B vision-language model for coding, agent tasks, and image and video understanding",
+        "family": "qwen",
+        "open_weights": true,
+        "release_date": "2026-08-14",
+        "last_updated": "2026-08-14",
+        "modalities": {
+          "input": [
+            "text",
+            "image/bmp",
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "image/webp",
+            "image/heic"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["none", "low", "medium", "xhigh"]
+          },
+          "cache": {
+            "implicit": true
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 500000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0.1044414,
+              "cache": {
+                "read": 0.04177656
+              }
+            },
+            "output": {
+              "price": 0.41660514
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://api.powerspring.eu/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "compatibility": {
+              "reasoning_field": "reasoning_content"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "messages": {
+            "base_url": "https://api.powerspring.eu/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/anthropic",
+              "opencodeai": "@opencode/ai/providers/anthropic-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "stepfun": {
+    "id": "stepfun",
+    "name": "StepFun (China)",
+    "doc": "https://platform.stepfun.com/docs/zh/overview/concept",
+    "env": ["STEPFUN_API_KEY"],
+    "models": {
+      "step-3.5-flash-2603": {
+        "id": "step-3.5-flash-2603",
+        "canonical_id": "stepfun/step-3.5-flash-2603",
+        "type": "chat",
+        "name": "Step 3.5 Flash 2603",
+        "description": "StepFun flash model for efficient reasoning, coding, and tool use",
+        "family": "step-flash",
+        "open_weights": false,
+        "knowledge": "2025-01",
+        "release_date": "2026-04-02",
+        "last_updated": "2026-04-02",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "high"]
+          },
+          "cache": {
+            "implicit": {
+              "min_tokens": 256
+            }
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 256000,
+          "input": 256000,
+          "output": 256000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0.10461,
+              "cache": {
+                "read": 0.02092
+              }
+            },
+            "output": {
+              "price": 0.31384
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://api.stepfun.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "compatibility": {
+              "reasoning_field": "reasoning_content",
+              "max_tokens_field": "max_tokens"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          },
+          "messages": {
+            "base_url": "https://api.stepfun.com/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/anthropic",
+              "opencodeai": "@opencode/ai/providers/anthropic-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "google-vertex": {
+    "id": "google-vertex",
+    "name": "Vertex",
+    "doc": "https://cloud.google.com/vertex-ai/generative-ai/docs/models",
+    "env": ["GOOGLE_VERTEX_PROJECT", "GOOGLE_VERTEX_LOCATION", "GOOGLE_APPLICATION_CREDENTIALS"],
+    "models": {
+      "claude-opus-4-8@default": {
+        "id": "claude-opus-4-8@default",
+        "canonical_id": "anthropic/claude-opus-4-8",
+        "type": "chat",
+        "name": "Claude Opus 4.8",
+        "description": "Top Claude Opus tier for the hardest reasoning, coding, and long-horizon agents",
+        "family": "claude-opus",
+        "open_weights": false,
+        "knowledge": "2026-01",
+        "release_date": "2026-05-28",
+        "last_updated": "2026-05-28",
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high", "xhigh", "max"]
+          },
+          "cache": {
+            "explicit": {
+              "ttl": ["5m", "1h"],
+              "max_breakpoints": 4,
+              "targets": ["tools", "system", "messages"],
+              "min_tokens": 1024
+            }
+          },
+          "structured_output": true,
+          "temperature": false,
+          "top_p": false,
+          "top_k": false,
+          "system_updates": true,
+          "effort_updates": false,
+          "batch": true
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 128000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 5,
+              "cache": {
+                "read": 0.5,
+                "write": {
+                  "5m": 6.25,
+                  "1h": 10
+                }
+              }
+            },
+            "output": {
+              "price": 25
+            }
+          },
+          "web_search": {
+            "price": 10
+          },
+          "multipliers": [
+            {
+              "when": {
+                "not": {
+                  "region": {
+                    "equals": "global"
+                  }
+                }
+              },
+              "factor": {
+                "text": 1.1
+              }
+            },
+            {
+              "when": {
+                "batch": {
+                  "equals": true
+                }
+              },
+              "factor": {
+                "text": 0.5
+              }
+            }
+          ]
+        },
+        "api": {
+          "messages": {
+            "base_url": "https://${GOOGLE_VERTEX_ENDPOINT}/v1/projects/${GOOGLE_VERTEX_PROJECT}/locations/${GOOGLE_VERTEX_LOCATION}/publishers/anthropic/models",
+            "sdk": {
+              "aisdk": "@ai-sdk/google-vertex/anthropic",
+              "opencodeai": "@opencode/ai/providers/google-vertex/messages"
+            },
+            "capabilities": {
+              "tools": {
+                "strict": true,
+                "choice": ["auto", "none", "required", "tool"],
+                "updates": ["add", "remove", "replace"],
+                "async": true
+              }
+            }
+          }
+        },
+        "recommended_api": "messages"
+      }
+    }
+  },
+  "kenari": {
+    "id": "kenari",
+    "name": "Kenari",
+    "doc": "https://kenari.id/docs",
+    "env": ["KENARI_API_KEY"],
+    "models": {
+      "claude-opus-4-8": {
+        "id": "claude-opus-4-8",
+        "canonical_id": "anthropic/claude-opus-4-8",
+        "type": "chat",
+        "name": "Claude Opus 4.8",
+        "description": "Top Claude Opus tier for the hardest reasoning, coding, and long-horizon agents",
+        "family": "claude-opus",
+        "open_weights": false,
+        "knowledge": "2026-01",
+        "release_date": "2026-05-28",
+        "last_updated": "2026-05-28",
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high", "xhigh", "max"]
+          },
+          "temperature": false,
+          "top_p": false,
+          "top_k": false,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 128000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 5.56,
+              "cache": {
+                "read": 0.5556,
+                "write": 7.22
+              }
+            },
+            "output": {
+              "price": 28.89
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://kenari.id/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "umans-ai": {
+    "id": "umans-ai",
+    "name": "Umans AI",
+    "doc": "https://app.umans.ai/offers/code/docs/orgs",
+    "env": ["UMANS_AI_API_KEY"],
+    "models": {
+      "umans-glm-5.3-flash": {
+        "id": "umans-glm-5.3-flash",
+        "canonical_id": "zhipuai/glm-5.3-flash",
+        "type": "chat",
+        "name": "GLM 5.3 Flash",
+        "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
+        "family": "glm-flash",
+        "open_weights": true,
+        "release_date": "2026-08-26",
+        "last_updated": "2026-08-26",
+        "status": "deprecated",
+        "modalities": {
+          "input": [
+            "text",
+            "image/jpeg",
+            "image/png",
+            "video/mp4",
+            "video/x-matroska",
+            "video/quicktime"
+          ],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "high", "max"]
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1048576,
+          "output": 131071
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 0.15,
+              "cache": {
+                "read": 0.03
+              }
+            },
+            "output": {
+              "price": 0.5
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://api.code.umans.ai/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            },
+            "compatibility": {
+              "reasoning_field": "reasoning_content"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "helicone": {
+    "id": "helicone",
+    "name": "Helicone",
+    "doc": "https://helicone.ai/models",
+    "env": ["HELICONE_API_KEY"],
+    "models": {
+      "sonar": {
+        "id": "sonar",
+        "canonical_id": "perplexity/sonar",
+        "type": "chat",
+        "name": "Perplexity Sonar",
+        "description": "Fast web-grounded Sonar for current answers, citations, and lightweight retrieval",
+        "family": "sonar",
+        "open_weights": false,
+        "knowledge": "2025-01",
+        "release_date": "2025-01-21",
+        "last_updated": "2025-09-01",
+        "modalities": {
+          "input": ["text"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": false
+          },
+          "reasoning": {
+            "supported": false
+          },
+          "temperature": true,
+          "top_p": true,
+          "top_k": false,
+          "system_updates": false,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 127000,
+          "output": 4096
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 1
+            },
+            "output": {
+              "price": 1
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://ai-gateway.helicone.ai/v1",
+            "sdk": {
+              "aisdk": "@ai-sdk/openai-compatible",
+              "opencodeai": "@opencode/ai/providers/openai-compatible"
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  },
+  "cloudflare-ai-gateway": {
+    "id": "cloudflare-ai-gateway",
+    "name": "Cloudflare AI Gateway",
+    "doc": "https://developers.cloudflare.com/ai-gateway/",
+    "env": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID"],
+    "models": {
+      "xai/grok-4.3": {
+        "id": "xai/grok-4.3",
+        "canonical_id": "xai/grok-4.3",
+        "type": "chat",
+        "name": "Grok 4.3",
+        "description": "xAI's default Grok for chat, coding, agentic tools, and lower hallucination risk",
+        "family": "grok",
+        "open_weights": false,
+        "release_date": "2026-04-17",
+        "last_updated": "2026-04-17",
+        "modalities": {
+          "input": ["text", "image/jpeg", "image/png", "image/webp", "application/pdf"],
+          "output": ["text"]
+        },
+        "capabilities": {
+          "tools": {
+            "supported": true
+          },
+          "reasoning": {
+            "supported": true,
+            "effort": ["none", "low", "medium", "high"]
+          },
+          "cache": {
+            "implicit": true
+          },
+          "structured_output": true,
+          "temperature": true,
+          "top_p": true,
+          "top_k": true,
+          "system_updates": true,
+          "effort_updates": false
+        },
+        "limit": {
+          "context": 1000000,
+          "output": 30000
+        },
+        "cost": {
+          "text": {
+            "input": {
+              "price": 1.25,
+              "cache": {
+                "read": 0.2
+              }
+            },
+            "output": {
+              "price": 2.5
+            }
+          }
+        },
+        "api": {
+          "chat-completions": {
+            "base_url": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+            "sdk": {
+              "aisdk": "ai-gateway-provider",
+              "opencodeai": "@opencode/ai/providers/cloudflare-ai-gateway"
+            },
+            "capabilities": {
+              "tools": {
+                "updates": [],
+                "async": false
+              }
+            }
+          }
+        },
+        "recommended_api": "chat-completions"
+      }
+    }
+  }
+}

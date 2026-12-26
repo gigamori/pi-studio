@@ -1,0 +1,1262 @@
+/* Tailwind's default `--leading-relaxed` (1.625) reaches the chat body through
+   mini-lit's `.markdown-content p` / `li` rules (`@apply leading-relaxed`), which
+   `<markdown-block>` applies to every user and assistant message. At the 13px
+   base that is a 21.1px line box — noticeably airier than the 19.5px the VS Code
+   chat surface uses. Redefine the theme variable so the whole webview lands on
+   1.5. Tailwind declares it on `:root, :host`; same specificity, and this sheet
+   is linked after pi-web-ui.css (webview-html.ts), so this wins on source order. */
+:root {
+  --leading-relaxed: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100vh;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+#app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ============================================================================
+   Tab strip
+   ============================================================================ */
+
+/* Not a scroll container: the drop-down list hangs below it and would be clipped.
+   The tabs, `+` and the trigger are all 22 px high and sit at the top; the strip's height is
+   those 22 px plus the scroller's horizontal scrollbar band. */
+#tab-strip {
+  display: none;
+  position: relative;
+  flex-shrink: 0;
+  align-items: flex-start;
+  background: var(--vscode-editorGroupHeader-tabsBackground, oklch(0.12 0 0));
+  border-bottom: 1px solid var(--vscode-panel-border, oklch(0.25 0 0));
+}
+
+/* `overflow-x: scroll` keeps the scrollbar band even when the tabs fit, so the chat below does
+   not move up and down by the band whenever the tabs start or stop overflowing. The band's
+   height is the platform's scrollbar thickness; the track is transparent. */
+.tab-scroller {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vscode-scrollbarSlider-background, oklch(0.4 0 0)) transparent;
+}
+
+/* The new-session button and the drop-down trigger look alike: no border or fill,
+   a square focus outline inside the box, and an icon centred in it. */
+.tab-new,
+.tab-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--vscode-tab-inactiveForeground, oklch(0.6 0 0));
+  background: none;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tab-new:hover,
+.tab-picker:hover {
+  color: var(--vscode-tab-activeForeground, oklch(0.9 0 0));
+  background: var(--vscode-tab-hoverBackground, oklch(0.18 0 0));
+}
+
+.tab-new:focus,
+.tab-picker:focus {
+  outline: 1px solid var(--vscode-focusBorder, oklch(0.6 0.15 250));
+  outline-offset: -1px;
+}
+
+.tab-new svg,
+.tab-picker svg {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+
+/* Kept off the right edge: the workbench rounds the webview's top-right corner and would
+   clip the focus outline there. The list's `right` matches this margin. */
+.tab-picker {
+  margin: 0 8px 0 2px;
+}
+
+/* Above the search box (150) and the completion lists (100), below the panels and modals (200+). */
+.tab-picker-list {
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  z-index: 160;
+  width: max-content;
+  min-width: min(160px, calc(100% - 16px));
+  max-width: min(320px, calc(100% - 16px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--vscode-editorWidget-background, oklch(0.16 0 0));
+  border: 1px solid var(--vscode-editorWidget-border, oklch(0.3 0 0));
+  border-radius: 4px;
+  box-shadow: 0 4px 12px oklch(0 0 0 / 0.4);
+}
+
+.tab-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--vscode-foreground, oklch(0.9 0 0));
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tab-picker-option:hover {
+  background: var(--vscode-list-hoverBackground, oklch(0.22 0 0));
+}
+
+.tab-picker-option.highlighted {
+  color: var(--vscode-list-activeSelectionForeground, oklch(0.95 0 0));
+  background: var(--vscode-list-activeSelectionBackground, oklch(0.35 0.1 250));
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+
+.tab-picker-check {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+
+.tab-picker-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Closes the row's tab. Kept in layout when hidden so the name does not shift on hover. */
+.tab-picker-close {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.tab-picker-option:hover .tab-picker-close,
+.tab-picker-option.highlighted .tab-picker-close {
+  opacity: 0.7;
+}
+
+.tab-picker-close:hover {
+  opacity: 1;
+  background: var(--vscode-toolbar-hoverBackground, oklch(0.3 0 0 / 0.5));
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--vscode-tab-inactiveForeground, oklch(0.6 0 0));
+  background: var(--vscode-tab-inactiveBackground, transparent);
+  border-right: 1px solid var(--vscode-panel-border, oklch(0.25 0 0));
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 160px;
+  user-select: none;
+}
+
+.tab-item:hover {
+  background: var(--vscode-tab-hoverBackground, oklch(0.18 0 0));
+}
+
+.tab-item.active {
+  color: var(--vscode-tab-activeForeground, oklch(0.95 0 0));
+  background: var(--vscode-tab-activeBackground, var(--vscode-editor-background, oklch(0.18 0 0)));
+  border-bottom: 2px solid var(--vscode-focusBorder, oklch(0.65 0.18 250));
+  font-weight: 600;
+}
+
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.tab-worktree {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  min-width: 0;
+  max-width: 12em;
+  opacity: 0.7;
+}
+
+.tab-worktree[data-stopped] {
+  text-decoration: line-through;
+}
+
+.tab-close {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.tab-item:hover .tab-close {
+  opacity: 0.6;
+}
+
+.tab-close:hover {
+  opacity: 1 !important;
+  background: var(--vscode-toolbar-hoverBackground, oklch(0.3 0 0));
+}
+
+.tab-rename-input {
+  background: var(--vscode-input-background, oklch(0.15 0 0));
+  color: var(--vscode-input-foreground, oklch(0.9 0 0));
+  border: 1px solid var(--vscode-focusBorder, oklch(0.6 0.15 250));
+  font-size: 11px;
+  padding: 0 4px;
+  width: 100px;
+  outline: none;
+  border-radius: 2px;
+}
+
+/* A button with the browser's background, border and font taken off. */
+.tab-new {
+  margin: 0 0 0 4px;
+  font: inherit;
+}
+
+agent-interface {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Simple mode: hide tool calls, show messages only. The rows of nested calls (nested-calls.ts) and the "Show diff" button (webview-entry.ts) belong to the card above them. The chat search leaves the same elements out (SIMPLE_MODE_* in message-search.ts): change both together. */
+agent-interface.simple-mode tool-message,
+agent-interface.simple-mode [data-pi-nested-for],
+agent-interface.simple-mode [data-pi-diff-for] {
+  display: none !important;
+}
+
+/* An ask_user form that waits for an answer stays visible in Simple Mode: nothing else on screen answers it (ask-user-form.ts sets data-waiting while it waits; once answered, the row is hidden again). */
+agent-interface.simple-mode tool-message:has(pi-ask-user[data-waiting]) {
+  display: block !important;
+}
+
+/* ask_user form (ask-user-form.ts). The `*` reset above is unlayered, so pi-web-ui's layered padding and margin utilities do not reach these elements; the controls follow .pi-auth-btn. */
+pi-ask-user .pi-ask-user-body {
+  margin-top: 8px;
+}
+
+pi-ask-user .pi-ask-user-btn {
+  font-size: 12px;
+  padding: 3px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+  background: var(--vscode-button-secondaryBackground, oklch(0.22 0 0));
+  color: var(--vscode-button-secondaryForeground, oklch(0.85 0 0));
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+pi-ask-user .pi-ask-user-btn:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground, oklch(0.28 0 0));
+}
+
+pi-ask-user .pi-ask-user-btn--primary {
+  background: var(--vscode-button-background, oklch(0.45 0.15 250));
+  color: var(--vscode-button-foreground, #fff);
+  border-color: transparent;
+}
+
+pi-ask-user .pi-ask-user-btn--primary:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, oklch(0.5 0.15 250));
+}
+
+pi-ask-user .pi-ask-user-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+pi-ask-user .pi-ask-user-other {
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, oklch(0.3 0 0)));
+  background: var(--vscode-input-background, oklch(0.18 0 0));
+  color: var(--vscode-input-foreground, inherit);
+}
+
+/* Model selector button: fixed width to prevent layout shift.
+   Targets the `.model-select-btn` marker class added to the model chip button
+   in pi-web-ui MessageEditor.ts (mini-lit Button forwards className only, not
+   id/data-*), so this pins only the model selector and not other truncating
+   elements inside message-editor (e.g. attachment-tile filename labels). */
+message-editor .model-select-btn {
+  max-width: 160px;
+}
+
+/* Taller textarea & inner padding for the input area */
+message-editor textarea {
+  min-height: 4lh !important;
+  padding: 12px 14px !important;
+}
+
+/* Drag handle at the top edge of the message-editor card */
+.pi-resize-handle {
+  height: 5px;
+  cursor: ns-resize;
+  flex-shrink: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+.pi-resize-handle:hover,
+.pi-resize-handle.active {
+  background: var(--muted-foreground, oklch(0.5 0 0 / 0.3));
+}
+
+/* Add left/right padding to the messages area for narrow panels, and drop the
+   `max-w-3xl` cap (48rem) that AgentInterface hardcodes on this wrapper, so the
+   chat fills the panel width. `.max-w-3xl` ships inside pi-web-ui.css's
+   `@layer utilities` while this sheet is unlayered, so the cap is already beaten
+   on layer precedence; `!important` here only matches the padding declarations
+   it sits beside. */
+agent-interface .flex-1.overflow-y-auto > .mx-auto {
+  max-width: none !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+/* Add spacing around the message-editor card, and lift the same `max-w-3xl` cap
+   so the editor and its toolbar row track the panel width. */
+agent-interface .shrink-0 > .mx-auto {
+  max-width: none !important;
+  padding: 0 10px 8px !important;
+}
+
+/* Establish positioning context on the message-editor card
+   so that inline picker overlays can span its full width */
+message-editor > .rounded-xl {
+  position: relative;
+}
+
+/* Allow the toolbar row to wrap so the model+send group cannot be
+   pushed off-screen when the chat panel is narrow. Without this the
+   inner `.flex` keeps everything on a single row and `justify-between`
+   truncates the right-hand side under WebView panels < ~480px wide. */
+message-editor > .rounded-xl > .px-2.pb-2 {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* Let inner toolbar groups shrink and wrap so the thinking depth
+   selector and other right-end items remain accessible on narrow panels. */
+message-editor > .rounded-xl > .px-2.pb-2 > .flex.gap-2.items-center {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* ============================================================================
+   Project selector row
+   ============================================================================ */
+
+.pi-context-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+}
+
+.pi-project-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--vscode-foreground, oklch(0.9 0 0));
+  background: var(--vscode-input-background, oklch(0.15 0 0));
+  border: 1px solid var(--vscode-input-border, oklch(0.3 0 0));
+  border-radius: 4px;
+  outline: none;
+}
+
+.pi-project-select:focus {
+  border-color: var(--vscode-focusBorder, oklch(0.6 0.15 250));
+}
+
+.pi-mode-select {
+  flex: 0 0 auto;
+  max-width: 100px;
+}
+
+.pi-project-btn {
+  background: none;
+  border: 1px solid var(--vscode-input-border, oklch(0.3 0 0));
+  color: var(--vscode-foreground, oklch(0.9 0 0));
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pi-project-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, oklch(0.25 0 0));
+}
+
+/* ============================================================================
+   Auth settings panel
+   ============================================================================ */
+
+.pi-auth-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: oklch(0 0 0 / 0.5);
+}
+
+.pi-auth-panel {
+  background: var(--vscode-editor-background, oklch(0.13 0 0));
+  border: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+  border-radius: 8px;
+  width: 90%;
+  max-width: 420px;
+  max-height: 80%;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px oklch(0 0 0 / 0.5);
+}
+
+.pi-auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+}
+
+.pi-auth-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.pi-auth-close {
+  background: none;
+  border: none;
+  color: var(--vscode-foreground);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  opacity: 0.6;
+}
+
+.pi-auth-close:hover {
+  opacity: 1;
+}
+
+.pi-auth-list {
+  padding: 8px 0;
+}
+
+.pi-auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  gap: 8px;
+}
+
+.pi-auth-row:hover {
+  background: var(--vscode-list-hoverBackground, oklch(0.2 0 0));
+}
+
+.pi-auth-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pi-auth-provider-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vscode-foreground);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* In a narrow panel the buttons move to their own line instead of covering the badge. */
+.pi-auth-info > .pi-auth-badge {
+  flex-shrink: 0;
+}
+
+.pi-auth-row > .pi-auth-actions {
+  margin-left: auto;
+}
+
+.pi-auth-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.pi-auth-badge--api_key {
+  background: oklch(0.35 0.08 145);
+  color: oklch(0.85 0.12 145);
+}
+
+.pi-auth-badge--oauth {
+  background: oklch(0.35 0.08 250);
+  color: oklch(0.85 0.12 250);
+}
+
+.pi-auth-badge--env {
+  background: oklch(0.35 0.06 60);
+  color: oklch(0.85 0.1 60);
+}
+
+.pi-auth-badge--config {
+  background: oklch(0.35 0.06 300);
+  color: oklch(0.85 0.1 300);
+}
+
+.pi-auth-badge--none {
+  background: oklch(0.25 0 0);
+  color: oklch(0.6 0 0);
+}
+
+/* Outlined, so the warning reads apart from the filled source badges; inset keeps the height. */
+.pi-auth-badge--unresolved {
+  color: var(--vscode-editorWarning-foreground, oklch(0.8 0.12 80));
+  box-shadow: inset 0 0 0 1px var(--vscode-editorWarning-foreground, oklch(0.8 0.12 80));
+}
+
+.pi-auth-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pi-auth-btn {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+  background: var(--vscode-button-secondaryBackground, oklch(0.22 0 0));
+  color: var(--vscode-button-secondaryForeground, oklch(0.85 0 0));
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pi-auth-btn:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground, oklch(0.28 0 0));
+}
+
+.pi-auth-btn--primary {
+  background: var(--vscode-button-background, oklch(0.45 0.15 250));
+  color: var(--vscode-button-foreground, #fff);
+  border-color: transparent;
+}
+
+.pi-auth-btn--primary:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, oklch(0.5 0.15 250));
+}
+
+.pi-auth-btn--danger {
+  color: oklch(0.75 0.12 25);
+}
+
+.pi-auth-btn--danger:hover:not(:disabled) {
+  background: oklch(0.25 0.05 25);
+}
+
+.pi-auth-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pi-auth-add-section {
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+}
+
+.pi-auth-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pi-auth-key-input-wrap {
+  padding: 8px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pi-auth-label {
+  font-size: 12px;
+  color: var(--vscode-foreground);
+  opacity: 0.8;
+}
+
+.pi-auth-input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--vscode-input-background, oklch(0.18 0 0));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-input-border, oklch(0.35 0 0));
+  border-radius: 3px;
+  outline: none;
+}
+
+.pi-auth-input:focus {
+  border-color: var(--vscode-focusBorder, oklch(0.55 0.15 250));
+}
+
+/* `<select class="pi-auth-input">` (Providers panel API picker): the base
+   rule already restores background/border/padding (undone by the pi-web-ui
+   Tailwind Preflight reset — see design review P3a/F10), this only clears
+   select-specific chrome the base rule doesn't touch. */
+select.pi-auth-input {
+  appearance: none;
+  cursor: pointer;
+}
+
+.pi-auth-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pi-auth-key-btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.pi-auth-oauth-info {
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--vscode-foreground);
+  opacity: 0.7;
+  user-select: text;
+}
+
+.pi-auth-oauth-actions {
+  display: flex;
+  gap: 6px;
+  opacity: 1;
+}
+
+/* ============================================================================
+   Message search (Ctrl+F) — specs/chat-search-filelink-design.md §3
+   ============================================================================ */
+
+::highlight(pi-search) {
+  background-color: var(--vscode-editor-findMatchHighlightBackground, oklch(0.55 0.15 90 / 0.4));
+}
+
+::highlight(pi-search-current) {
+  background-color: var(--vscode-editor-findMatchBackground, oklch(0.65 0.18 60 / 0.6));
+}
+
+.pi-search-box {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  z-index: 150;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: var(--vscode-editorWidget-background, oklch(0.16 0 0));
+  border: 1px solid var(--vscode-editorWidget-border, oklch(0.3 0 0));
+  border-radius: 6px;
+  box-shadow: 0 2px 8px oklch(0 0 0 / 0.4);
+}
+
+.pi-search-input {
+  width: 160px;
+  padding: 3px 6px;
+  font-size: 12px;
+  background: var(--vscode-input-background, oklch(0.15 0 0));
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-input-border, oklch(0.3 0 0));
+  border-radius: 3px;
+  outline: none;
+}
+
+.pi-search-input:focus {
+  border-color: var(--vscode-focusBorder, oklch(0.6 0.15 250));
+}
+
+.pi-search-scope-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--vscode-foreground, oklch(0.85 0 0));
+  opacity: 0.8;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.pi-search-count {
+  min-width: 40px;
+  font-size: 11px;
+  color: var(--vscode-foreground, oklch(0.85 0 0));
+  opacity: 0.7;
+  text-align: center;
+}
+
+.pi-search-nav {
+  background: none;
+  border: 1px solid var(--vscode-input-border, oklch(0.3 0 0));
+  color: var(--vscode-foreground, oklch(0.9 0 0));
+  border-radius: 3px;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pi-search-nav:hover {
+  background: var(--vscode-toolbar-hoverBackground, oklch(0.25 0 0));
+}
+
+/* ============================================================================
+   File-path links (linkify.ts / linked-console-block.ts write .pi-file-link
+   spans; without this rule they render indistinguishable from plain text —
+   specs/chat-search-filelink-design.md §4). Uses VS Code's native text-link
+   colors so it matches editor links in both light and dark themes. The
+   `!important` on color is needed so the link stays visible inside the
+   monospace tool-output <pre> (linked-console-block), which sets its own
+   foreground color.
+   ============================================================================ */
+
+.pi-file-link {
+  color: var(--vscode-textLink-foreground, oklch(0.65 0.16 250)) !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.pi-file-link:hover {
+  color: var(--vscode-textLink-activeForeground, oklch(0.75 0.16 250)) !important;
+  text-decoration-thickness: 2px;
+}
+
+/* Link targets (link-targets.ts, pi's markdown.showLinkUrls): dim plain text after a Markdown
+   link, as pi's linkUrl style. Not a link: no underline and the default cursor. */
+.pi-link-target {
+  color: var(--vscode-descriptionForeground, var(--muted-foreground, oklch(0.6 0 0)));
+  text-decoration: none;
+  cursor: auto;
+}
+
+/* ============================================================================
+   mini-lit's dark theme sets `--foreground` to oklch(0.985 0 0) — near-pure
+   white and noticeably brighter than the rest of the VS Code chat surface
+   (body already uses `--vscode-foreground`). Many text elements consume
+   `--foreground` directly (`.text-foreground`, inline `<code>`, table th/td,
+   hover/svg utilities) because mini-lit's `@apply` copies the declaration
+   rather than the class, so overriding a single utility is not enough.
+   Redefine the variable itself to the softer VS Code foreground color.
+
+   mini-lit defines `--foreground` on BOTH `:root` and `.dark`, and pi-studio
+   stamps `.dark` on both <html> and <body> (webview-html.ts): a `:root`-only
+   override is shadowed by the body-level `.dark` definition for descendants,
+   so both selectors must be redefined. This sheet is unlayered and loads after
+   pi-web-ui.css, so it beats pi-web-ui's rules (which live in `@layer`) and
+   wins on source order regardless. Fallbacks preserve mini-lit's per-theme
+   defaults if `--vscode-foreground` is ever absent. */
+
+:root {
+  --foreground: var(--vscode-foreground, oklch(0.145 0 0));
+}
+
+.dark {
+  --foreground: var(--vscode-foreground, oklch(0.985 0 0));
+}
+
+/* ============================================================================
+   mini-lit's inline-code style (markdown.css) applies `px-1.5` (6px)
+   horizontal padding; narrow it to `px-1` (4px) to match the tighter chat
+   surface density. Vertical padding (`py-0.5`) is left untouched. The
+   `:not(.hljs)` clause matches mini-lit's selector specificity so this wins
+   on source order (this sheet loads after pi-web-ui.css) rather than needing
+   `!important`.
+   ============================================================================ */
+
+.markdown-content code:not(.hljs) {
+  padding-inline: 0.25rem;
+}
+
+/* ============================================================================
+   marked keeps every space of an inline code span, but mini-lit's inline-code
+   style sets no `white-space`, so the browser collapses a run of spaces into
+   one (`"Hello,  "` showed as `"Hello, "`). `break-spaces` keeps them, gives
+   every space a width and moves the spaces that do not fit to the next line
+   (`pre-wrap` hangs a run of spaces where the line wraps past the message's
+   right edge, where it is cut off). It still
+   wraps at spaces in the narrow sidebar; marked turns newlines inside a span
+   into spaces, so it adds no line breaks. `:not(pre) >` leaves out a
+   `<pre><code>` without `hljs`, which keeps scrolling instead of wrapping.
+   With the pnpm patch on mini-lit every fence becomes a <code-block>, whose
+   code has `hljs`, so this is a guard.
+   ============================================================================ */
+
+.markdown-content :not(pre) > code:not(.hljs) {
+  white-space: break-spaces;
+}
+
+/* ============================================================================
+   mini-lit's markdown table cells (`th`/`td`) use `padding: calc(var(--spacing)
+   * 2)` (8px). Tighten both to 1× spacing (4px) to match the denser chat
+   surface. Header and body cells share the value, so both are narrowed
+   together to keep the table aligned. Later source order wins over mini-lit's
+   `@layer` rules. */
+
+.markdown-content th,
+.markdown-content td {
+  padding: var(--spacing);
+}
+
+/* ============================================================================
+   The user (sent) message bubble carries `py-2 px-4` (Messages.ts
+   `.user-message-container`), but those utilities live in `@layer utilities`
+   and lose to this sheet's unlayered `* { padding: 0 }` reset (unlayered beats
+   any cascade layer), so the bubble renders with no padding. Restore padding at
+   1× spacing vertical (4px) and 2× horizontal (8px); a class selector (0,1,0)
+   outranks the universal reset (0,0,0), both unlayered. */
+
+.user-message-container {
+  padding: var(--spacing) calc(var(--spacing) * 2);
+}
+
+/* ============================================================================
+   Settings panel (/settings)
+   ============================================================================ */
+
+.pi-settings-panel {
+  max-width: 640px;
+  width: 94%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pi-settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 12px;
+}
+
+.pi-settings-section {
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+}
+
+.pi-settings-section-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--vscode-foreground);
+  opacity: 0.7;
+}
+
+.pi-settings-keygroup-title {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+  opacity: 0.85;
+}
+
+.pi-settings-row,
+.pi-settings-model {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--vscode-panel-border, oklch(0.25 0 0));
+}
+
+.pi-settings-pair-picker {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-panel-border, oklch(0.3 0 0));
+  border-radius: 4px;
+}
+
+.pi-settings-model--pick {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-bottom: 1px solid var(--vscode-panel-border, oklch(0.25 0 0));
+  background: none;
+  color: var(--vscode-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pi-settings-model--pick:hover:not(:disabled) {
+  background: var(--vscode-list-hoverBackground, oklch(0.25 0 0));
+}
+
+.pi-settings-model--pick:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.pi-settings-model--selected {
+  background: var(--vscode-list-activeSelectionBackground, oklch(0.3 0.05 250));
+}
+
+.pi-settings-row-head,
+.pi-settings-model-head,
+.pi-settings-model-controls,
+.pi-settings-add,
+.pi-settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pi-settings-row-head {
+  margin-bottom: 4px;
+}
+
+.pi-settings-label,
+.pi-settings-model-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vscode-foreground);
+}
+
+.pi-settings-origin {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: oklch(0.25 0 0);
+  color: oklch(0.7 0 0);
+}
+
+.pi-settings-origin--project {
+  background: oklch(0.35 0.06 60);
+  color: oklch(0.85 0.1 60);
+}
+
+.pi-settings-origin--global {
+  background: oklch(0.35 0.08 145);
+  color: oklch(0.85 0.12 145);
+}
+
+.pi-settings-help,
+.pi-settings-muted {
+  margin: 2px 0;
+  font-size: 11px;
+  color: var(--vscode-foreground);
+  opacity: 0.65;
+}
+
+.pi-settings-note {
+  margin: 4px 0;
+  font-size: 11px;
+  color: var(--vscode-foreground);
+}
+
+.pi-settings-note--warn {
+  color: var(--vscode-editorWarning-foreground, oklch(0.8 0.12 80));
+}
+
+.pi-settings-note--error {
+  color: var(--vscode-errorForeground, oklch(0.75 0.12 25));
+}
+
+.pi-settings-load-error {
+  margin: 2px 0;
+  font-family: var(--vscode-editor-font-family, monospace);
+  word-break: break-all;
+}
+
+.pi-settings-value {
+  font-size: 12px;
+  color: var(--vscode-foreground);
+  word-break: break-word;
+}
+
+.pi-settings-select {
+  width: auto;
+  min-width: 140px;
+}
+
+.pi-settings-input,
+.pi-settings-search {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.pi-settings-search {
+  margin: 4px 0;
+}
+
+.pi-settings-group {
+  padding: 6px 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--vscode-foreground);
+  opacity: 0.55;
+}
+
+.pi-settings-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.pi-settings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  background: var(--vscode-badge-background, oklch(0.28 0 0));
+  color: var(--vscode-badge-foreground, oklch(0.9 0 0));
+}
+
+/* Timeline jump navigation (jump-nav.ts): the right end of the copy bar above the input
+   (#sdk-copy-bar). It is always shown. The icons are inline SVG (lucide), so the buttons
+   hold no text for search, linkify or a selection copy. */
+.pi-jump-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--vscode-editorWidget-border, oklch(0.3 0 0));
+}
+
+.pi-jump-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--vscode-foreground);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pi-jump-btn svg {
+  display: block;
+  pointer-events: none;
+}
+
+.pi-jump-btn:hover:not([aria-disabled="true"]) {
+  background: var(--vscode-toolbar-hoverBackground, oklch(0.3 0 0 / 0.5));
+}
+
+/* Dim only the icon: an opacity on the button would also dim its focus ring. */
+.pi-jump-btn[aria-disabled="true"] {
+  cursor: default;
+}
+
+.pi-jump-btn[aria-disabled="true"] svg {
+  opacity: 0.35;
+}
+
+.pi-jump-btn:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, oklch(0.6 0.15 250));
+  outline-offset: -1px;
+}
+
+/* pi.hideThinkingBlock: <thinking-block> sets an inline `display: block` when it connects,
+   so only an `!important` rule can hide it. A class on <body> also covers blocks that are
+   created later (streaming, history). */
+.pi-hide-thinking thinking-block {
+  display: none !important;
+}
+
+/* The ‹ n/m › control of a user bubble and of the branch row (webview-entry.ts, renderers.ts). The searches leave its text out (message-search.ts). */
+[data-pi-branch-nav] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+[data-pi-branch-nav] button {
+  font: inherit;
+  line-height: 1;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border, oklch(0.3 0 0));
+  background: var(--card, oklch(0.18 0 0));
+  color: var(--foreground, oklch(0.9 0 0));
+  cursor: pointer;
+}
+
+[data-pi-branch-nav] button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Restricted access (write-lock-view.ts): the bar above the input box that tells a viewer who
+   uses the chat, and the controls a viewer may not use. Only a page of Restricted access builds
+   the bar and sets these classes. */
+.pi-write-lock {
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, oklch(0.3 0 0));
+  border-left: 3px solid oklch(0.75 0.15 250);
+  border-radius: 6px;
+  background: var(--card, oklch(0.18 0 0));
+  color: var(--foreground, oklch(0.9 0 0));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pi-write-lock[hidden],
+.pi-write-lock [hidden] {
+  display: none;
+}
+.pi-write-lock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pi-write-lock-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.pi-write-lock-buttons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.pi-write-lock-buttons button {
+  padding: 3px 10px;
+  border: 1px solid var(--border, oklch(0.3 0 0));
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pi-write-lock-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pi-write-lock-note,
+.pi-write-lock-question {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+agent-interface.pi-write-viewer
+  message-editor
+  .rounded-xl
+  button:not(#sdk-simple-mode-btn):not(#sdk-browser-sessions-btn):not(#sdk-copy-session-id-btn),
+agent-interface.pi-write-viewer message-editor .rounded-xl select,
+body.pi-write-viewer button[data-pi-branch-dir],
+body.pi-write-viewer button[data-pi-branch-go],
+agent-interface.pi-page-stopped
+  message-editor
+  .rounded-xl
+  button:not(#sdk-simple-mode-btn):not(#sdk-browser-sessions-btn):not(#sdk-copy-session-id-btn),
+agent-interface.pi-page-stopped message-editor .rounded-xl select,
+body.pi-page-stopped button[data-pi-branch-dir],
+body.pi-page-stopped button[data-pi-branch-go] {
+  pointer-events: none;
+  opacity: 0.4;
+}
+body.pi-write-viewer button[title="Edit & resend"],
+body.pi-page-stopped button[title="Edit & resend"] {
+  display: none;
+}
+agent-interface.pi-write-viewer message-editor .rounded-xl textarea,
+agent-interface.pi-page-stopped message-editor .rounded-xl textarea {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

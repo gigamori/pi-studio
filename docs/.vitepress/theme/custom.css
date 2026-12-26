@@ -1,0 +1,30 @@
+/* The top page's screenshot (see index.ts). */
+.hero-shot {
+  display: block;
+  max-width: min(100%, 360px);
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+/* 960px and wider: the screenshot is a flex child of the hero's image container. */
+.hero-shot-below {
+  display: none;
+}
+
+/* Narrower: hide the hero's image slot (320px or 392px tall, overlapping the text above it) and
+   show the copy under the feature cards. */
+@media (max-width: 959px) {
+  .VPHome .VPHero .image {
+    display: none;
+  }
+
+  .hero-shot-below {
+    display: block;
+    padding: 32px 24px;
+  }
+
+  .hero-shot-below .hero-shot {
+    margin: 0 auto;
+  }
+}

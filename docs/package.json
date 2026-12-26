@@ -1,0 +1,15 @@
+{
+  "name": "pi-studio-docs",
+  "private": true,
+  "type": "module",
+  "description": "The documentation site (VitePress). Independent of the extension's package.json and lock.",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  },
+  "packageManager": "pnpm@10.32.1"
+}

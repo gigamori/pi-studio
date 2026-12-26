@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "pi-studio access rules",
+  "description": "Per-path access rules of one workspace folder (.pi/access-rules.yaml). pi-studio's Workspace Sandbox applies them to the file tools and, with Shell Review on, to shell commands. A file that breaks one of these rules is invalid as a whole. Every change to the file waits for your approval in VS Code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "rules"],
+  "properties": {
+    "version": {
+      "description": "The format version. Must be 1.",
+      "const": 1
+    },
+    "scratchDir": {
+      "description": "Optional. The folder, relative to the workspace folder, where the agent puts work files and temporary files. It counts as a \"write\" rule on that path. It cannot be the workspace folder itself, nor lie in .git or .pi.",
+      "allOf": [
+        { "$ref": "#/definitions/relativePath" },
+        {
+          "pattern": "[^./]",
+          "patternErrorMessage": "The scratch directory cannot be the workspace folder itself."
+        },
+        {
+          "pattern": "^(?!(?:.*/)?\\.(?:[Gg][Ii][Tt]|[Pp][Ii])[. ]*(?::[^/]*)?(?:/|$))",
+          "patternErrorMessage": "The scratch directory cannot lie in .git or .pi."
+        }
+      ]
+    },
+    "rules": {
+      "description": "The rules. The longest rule that covers a path decides; among rules of the same path the strictest wins. A path no rule covers stays \"write\".",
+      "type": "array",
+      "items": { "$ref": "#/definitions/rule" }
+    }
+  },
+  "definitions": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "access"],
+      "properties": {
+        "path": {
+          "description": "The path the rule covers, relative to the workspace folder, with / as the separator. \".\" is the workspace folder itself. The rule covers everything under the path.",
+          "$ref": "#/definitions/relativePath"
+        },
+        "access": {
+          "description": "\"none\": cannot be read or written. \"read\": can be read, not written. \"write\": can be read and written.",
+          "enum": ["none", "read", "write"]
+        }
+      }
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {
+          "pattern": "^[^\\\\]*$",
+          "patternErrorMessage": "Use / as the separator; a backslash is not allowed."
+        },
+        {
+          "pattern": "^(?!/)(?![A-Za-z]:)",
+          "patternErrorMessage": "Write a path relative to the workspace folder, not an absolute path."
+        },
+        {
+          "pattern": "^[^~]*$",
+          "patternErrorMessage": "~ is not allowed."
+        },
+        {
+          "pattern": "^[^$%]*$",
+          "patternErrorMessage": "Variables ($ or %) are not allowed."
+        },
+        {
+          "pattern": "^[^*?\\[\\]{}]*$",
+          "patternErrorMessage": "Glob characters (* ? [ ] { }) are not allowed."
+        },
+        {
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$",
+          "patternErrorMessage": "Control characters (a line break or a tab) are not allowed."
+        },
+        {
+          "pattern": "^(?!(?:.*/)?\\.\\.(?:/|$))",
+          "patternErrorMessage": ".. is not allowed."
+        },
+        {
+          "pattern": "^(?!(?:.*/)?(?:[. ]*:[^/]*|(?!\\.\\.(?:/|$))[. ]{2,}| )(?:/|$))",
+          "patternErrorMessage": "A path segment made only of dots or spaces is not allowed."
+        }
+      ]
+    }
+  }
+}

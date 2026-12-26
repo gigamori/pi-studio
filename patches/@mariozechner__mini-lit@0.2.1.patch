@@ -1,0 +1,115 @@
+diff --git a/dist/MarkdownBlock.js b/dist/MarkdownBlock.js
+index 18b89b18beb23fbb5b601eab5631b107d4f7cd47..6bc8aba7b7f9ae47668b7498eccd1972f8914dbf 100644
+--- a/dist/MarkdownBlock.js
++++ b/dist/MarkdownBlock.js
+@@ -9,6 +9,35 @@ import { html, LitElement } from "lit";
+ import { customElement, property } from "lit/decorators.js";
+ import { unsafeHTML } from "lit/directives/unsafe-html.js";
+ import { marked } from "marked";
++const ATTRIBUTE_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
++// marked's escape without encode: an entity already written stays as it is.
++function escapeAttribute(text) {
++    return text.replace(/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g, (c) => ATTRIBUTE_ESCAPES[c]);
++}
++// As in pi's TUI: an unclosed comment runs to the end of its HTML block, so a streamed comment stays hidden.
++const HTML_COMMENTS = /<!--[\s\S]*?(?:-->|$)/g;
++const INLINE_COMMENT = /^<!--(?:-?>|[\s\S]*?-->)/;
++const AUTOLINK_HREF = /^(?:https?|mailto):/i;
++// Raw HTML is read as text, except comments, which render nothing. <…> autolinks only for http(s) and mailto.
++function textOnlyTokenizer() {
++    const tokenizer = new marked.Tokenizer();
++    tokenizer.html = function (src) {
++        const token = marked.Tokenizer.prototype.html.call(this, src);
++        return token && token.raw.replace(HTML_COMMENTS, "").trim() === "" ? { ...token, text: "" } : undefined;
++    };
++    tokenizer.tag = function (src) {
++        // Never the original tag(): it sets lexer.state.inRawBlock, and text after that is not escaped.
++        const match = INLINE_COMMENT.exec(src);
++        return match
++            ? { type: "html", raw: match[0], inLink: this.lexer.state.inLink, inRawBlock: this.lexer.state.inRawBlock, block: false, text: "" }
++            : undefined;
++    };
++    tokenizer.autolink = function (src) {
++        const token = marked.Tokenizer.prototype.autolink.call(this, src);
++        return token && AUTOLINK_HREF.test(token.href) ? token : undefined;
++    };
++    return tokenizer;
++}
+ let MarkdownBlock = class MarkdownBlock extends LitElement {
+     constructor() {
+         super(...arguments);
+@@ -29,31 +58,7 @@ let MarkdownBlock = class MarkdownBlock extends LitElement {
+         if (!this.content) {
+             return html ``;
+         }
+-        let preservedContent = this.content;
+-        if (this.escapeHtml) {
+-            // First, preserve code blocks by replacing them with placeholders
+-            const codeBlocks = [];
+-            preservedContent = this.content.replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+-                const index = codeBlocks.length;
+-                codeBlocks.push(match);
+-                return `__CODE_BLOCK_${index}__`;
+-            });
+-            // Escape HTML tags but preserve markdown syntax
+-            // This regex matches HTML tags but not markdown blockquotes (> at line start)
+-            preservedContent = preservedContent
+-                // Replace opening tags like <script>, <div>, etc.
+-                .replace(/<(\w+)([^>]*)>/g, "&lt;$1$2&gt;")
+-                // Replace closing tags like </script>, </div>, etc.
+-                .replace(/<\/(\w+)>/g, "&lt;/$1&gt;")
+-                // Replace self-closing tags like <img />, <br/>
+-                .replace(/<(\w+)([^>]*)\s*\/>/g, "&lt;$1$2/&gt;")
+-                // Replace any remaining < that might be part of HTML
+-                .replace(/<(?![^\s])/g, "&lt;");
+-            // Restore code blocks
+-            codeBlocks.forEach((block, index) => {
+-                preservedContent = preservedContent.replace(`__CODE_BLOCK_${index}__`, block);
+-            });
+-        }
++        const preservedContent = this.content;
+         const katexMode = "html"; // Use both HTML and MathML output
+         // Configure marked with math extensions
+         marked.use({
+@@ -95,7 +100,8 @@ let MarkdownBlock = class MarkdownBlock extends LitElement {
+                     name: "blockMathDollar",
+                     level: "block",
+                     start(src) {
+-                        return src.indexOf("$$");
++                        const match = /\n {0,3}\$\$/.exec(src);
++                        return match ? match.index + match[0].length - 2 : -1;
+                     },
+                     tokenizer(src) {
+                         const match = /^\$\$([^$]+?)\$\$/s.exec(src);
+@@ -159,7 +165,8 @@ let MarkdownBlock = class MarkdownBlock extends LitElement {
+                     name: "blockMathLatex",
+                     level: "block",
+                     start(src) {
+-                        return src.indexOf("\\[");
++                        const match = /\n {0,3}\\\[/.exec(src);
++                        return match ? match.index + match[0].length - 2 : -1;
+                     },
+                     tokenizer(src) {
+                         const match = /^\\\[(.+?)\\\]/s.exec(src);
+@@ -202,13 +209,20 @@ let MarkdownBlock = class MarkdownBlock extends LitElement {
+             // Wrap in a div with overflow handling
+             return `<div class="overflow-x-auto my-2 border border-border rounded">${table}</div>`;
+         };
++        // marked puts the alt text in the attribute unescaped; escape it so it cannot add attributes
++        const originalImage = renderer.image;
++        renderer.image = function (token) {
++            const alt = token.tokens ? this.parser.parseInline(token.tokens, this.parser.textRenderer) : token.text;
++            return originalImage.call(this, { ...token, text: escapeAttribute(alt), tokens: undefined });
++        };
+         // Parse the markdown content with our configured marked
+         const parsedContent = marked.parse(preservedContent, {
+             async: false,
+             renderer: renderer,
++            ...(this.escapeHtml ? { tokenizer: textOnlyTokenizer() } : {}),
+         });
+         // Replace code blocks with our custom code-block component
+-        let highlightedContent = parsedContent.replace(/<pre><code class="language-(\w+)">([\s\S]+?)<\/code><\/pre>/g, (_match, lang, code) => {
++        let highlightedContent = parsedContent.replace(/<pre><code class="language-([^"]+)">([\s\S]+?)<\/code><\/pre>/g, (_match, lang, code) => {
+             // Unescape all HTML entities
+             const unescaped = code
+                 .replace(/&lt;/g, "<")

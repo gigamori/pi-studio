@@ -1,0 +1,1475 @@
+{
+  "id": "openai",
+  "name": "OpenAI",
+  "env": ["OPENAI_API_KEY"],
+  "models": {
+    "gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "canonical_id": "openai/gpt-6.3-astra",
+      "type": "chat",
+      "name": "GPT-6.3 Astra",
+      "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
+      "family": "gpt-astra",
+      "open_weights": false,
+      "knowledge": "2026-05-18",
+      "release_date": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "modalities": {
+        "input": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "application/pdf",
+          "audio/wav",
+          "audio/mpeg",
+          "audio/mp4",
+          "audio/webm",
+          "audio/ogg",
+          "audio/pcm"
+        ],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["low", "medium", "high", "xhigh", "max"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          },
+          "explicit": {
+            "ttl": ["30m", "12h"],
+            "max_breakpoints": 4,
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4,
+              "write": {
+                "30m": 10,
+                "12h": 20
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 16,
+                "cache": {
+                  "read": 0.8,
+                  "write": {
+                    "30m": 20,
+                    "12h": 40
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 40,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 60
+              }
+            ]
+          }
+        },
+        "audio": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4
+            }
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2,
+              "audio": 2
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1,
+              "audio": 1.1
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5,
+              "audio": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "effort_updates": true,
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": ["add", "remove", "replace"],
+              "async": true
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "choice": ["auto", "none", "required", "tool"],
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          }
+        }
+      }
+    },
+    "gpt-6-sol": {
+      "id": "gpt-6-sol",
+      "canonical_id": "openai/gpt-6-sol",
+      "type": "chat",
+      "name": "GPT-6 Sol",
+      "description": "OpenAI model for complex coding and agentic workflows",
+      "family": "gpt-sol",
+      "open_weights": false,
+      "knowledge": "2026-04-20",
+      "release_date": "2026-09-22",
+      "last_updated": "2026-09-22",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          },
+          "explicit": {
+            "ttl": ["30m", "12h"],
+            "max_breakpoints": 4,
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": true,
+        "top_p": true,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["flex", "priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 2,
+            "cache": {
+              "read": 0.2,
+              "write": {
+                "30m": 2.5,
+                "12h": 5
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 4,
+                "cache": {
+                  "read": 0.4,
+                  "write": {
+                    "30m": 5,
+                    "12h": 10
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 10,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 15
+              }
+            ]
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2
+            }
+          },
+          {
+            "when": {
+              "service_tier": {
+                "equals": "flex"
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "effort_updates": true,
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": ["add", "remove", "replace"],
+              "async": true
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          },
+          "flex": {
+            "body": {
+              "service_tier": "flex"
+            }
+          },
+          "pro": {
+            "body": {
+              "reasoning": {
+                "mode": "pro"
+              }
+            }
+          }
+        }
+      }
+    },
+    "gpt-5.6-sol": {
+      "id": "gpt-5.6-sol",
+      "canonical_id": "openai/gpt-5.6-sol",
+      "type": "chat",
+      "name": "GPT-5.6 Sol",
+      "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
+      "family": "gpt-sol",
+      "open_weights": false,
+      "knowledge": "2026-02-16",
+      "release_date": "2026-07-09",
+      "last_updated": "2026-07-09",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["none", "low", "medium", "high", "xhigh", "max"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          },
+          "explicit": {
+            "ttl": ["30m", "12h"],
+            "max_breakpoints": 4,
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": true,
+        "top_p": true,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["flex", "priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 5,
+            "cache": {
+              "read": 0.5,
+              "write": {
+                "30m": 6.25,
+                "12h": 12.5
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 10,
+                "cache": {
+                  "read": 1,
+                  "write": {
+                    "30m": 12.5,
+                    "12h": 25
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 30,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 45
+              }
+            ]
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2
+            }
+          },
+          {
+            "when": {
+              "service_tier": {
+                "equals": "flex"
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "effort_updates": true,
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": ["add", "remove", "replace"],
+              "async": false
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          },
+          "flex": {
+            "body": {
+              "service_tier": "flex"
+            }
+          },
+          "pro": {
+            "body": {
+              "reasoning": {
+                "mode": "pro"
+              }
+            }
+          }
+        }
+      }
+    },
+    "gpt-5.4-mini": {
+      "id": "gpt-5.4-mini",
+      "type": "chat",
+      "name": "GPT-5.4 mini",
+      "description": "Strong small GPT for coding subagents, quick tool use, and high-volume work",
+      "family": "gpt-mini",
+      "open_weights": false,
+      "knowledge": "2025-08-31",
+      "release_date": "2026-03-17",
+      "last_updated": "2026-03-17",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["none", "low", "medium", "high", "xhigh"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": true,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["flex", "priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 400000,
+        "input": 272000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 0.75,
+            "cache": {
+              "read": 0.075
+            }
+          },
+          "output": {
+            "price": 4.5
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2
+            }
+          },
+          {
+            "when": {
+              "service_tier": {
+                "equals": "flex"
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          },
+          "flex": {
+            "body": {
+              "service_tier": "flex"
+            }
+          }
+        }
+      }
+    },
+    "zz-codex-new": {
+      "id": "zz-codex-new",
+      "type": "chat",
+      "name": "ZZ Codex New",
+      "description": "Made-up id for tests: never in pi's catalog, so it is always a new model.",
+      "family": "zz-codex",
+      "open_weights": false,
+      "release_date": "2026-12-18",
+      "last_updated": "2026-12-18",
+      "modalities": {
+        "input": ["text", "image/png"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["low", "medium", "high"]
+        },
+        "structured_output": true,
+        "temperature": true,
+        "system_updates": true,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 777000,
+        "input": 700000,
+        "output": 64000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 1
+          },
+          "output": {
+            "price": 5
+          }
+        }
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          }
+        }
+      },
+      "recommended_api": "responses"
+    },
+    "gpt-audio-1.5": {
+      "id": "gpt-audio-1.5",
+      "canonical_id": "openai/gpt-audio-1.5",
+      "type": "chat",
+      "name": "GPT-Audio-1.5",
+      "description": "Audio model for speech input and output with the Chat Completions API",
+      "family": "gpt-audio",
+      "open_weights": false,
+      "knowledge": "2024-09-30",
+      "release_date": "2026-02-23",
+      "last_updated": "2026-02-23",
+      "modalities": {
+        "input": ["text", "audio/wav", "audio/mpeg"],
+        "output": [
+          "text",
+          "audio/wav",
+          "audio/aac",
+          "audio/mpeg",
+          "audio/flac",
+          "audio/opus",
+          "audio/pcm"
+        ]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": false
+        },
+        "structured_output": false,
+        "temperature": true,
+        "top_p": true,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 128000,
+        "output": 16384
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 2.5
+          },
+          "output": {
+            "price": 10
+          }
+        },
+        "audio": {
+          "input": {
+            "price": 32
+          },
+          "output": {
+            "price": 64
+          }
+        }
+      },
+      "api": {
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "chat-completions"
+    },
+    "gpt-6.2-sol-healthcare": {
+      "id": "gpt-6.2-sol-healthcare",
+      "canonical_id": "openai/gpt-6.2-sol-healthcare",
+      "type": "chat",
+      "name": "GPT-6.2 Sol Healthcare",
+      "description": "GPT-6.2 Sol paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+      "family": "gpt-sol",
+      "open_weights": false,
+      "knowledge": "2026-06-01",
+      "release_date": "2026-11-24",
+      "last_updated": "2026-11-24",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["low", "medium", "high", "xhigh", "max"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          },
+          "explicit": {
+            "ttl": ["30m", "12h"],
+            "max_breakpoints": 4,
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": true,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["priority"]
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 2,
+            "cache": {
+              "read": 0.1,
+              "write": {
+                "30m": 2.5,
+                "12h": 5
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 4,
+                "cache": {
+                  "read": 0.2,
+                  "write": {
+                    "30m": 5,
+                    "12h": 10
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 10,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 15
+              }
+            ]
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": ["add", "remove", "replace"],
+              "async": true
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          }
+        }
+      }
+    },
+    "gpt-4.1": {
+      "id": "gpt-4.1",
+      "type": "chat",
+      "name": "GPT-4.1",
+      "description": "Long-lived GPT workhorse for coding, instruction following, and production apps",
+      "family": "gpt",
+      "open_weights": false,
+      "knowledge": "2024-06",
+      "release_date": "2025-04-14",
+      "last_updated": "2025-04-14",
+      "status": "deprecated",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": false
+        },
+        "cache": {
+          "implicit": {
+            "ttl": ["24h"],
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": true,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 1047576,
+        "output": 32768
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 2,
+            "cache": {
+              "read": 0.5
+            }
+          },
+          "output": {
+            "price": 8
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 1.75
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "updates": [],
+              "async": false
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          }
+        }
+      }
+    },
+    "omni-moderation-latest": {
+      "id": "omni-moderation-latest",
+      "canonical_id": "openai/omni-moderation-latest",
+      "type": "chat",
+      "name": "omni-moderation",
+      "description": "Moderation model that classifies potentially harmful content in text and images",
+      "family": "omni-moderation",
+      "open_weights": false,
+      "release_date": "2024-09-26",
+      "last_updated": "2024-09-26",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/gif", "image/webp"],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": false
+        },
+        "reasoning": {
+          "supported": false
+        },
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": false,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 0,
+        "output": 0
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 0
+          },
+          "output": {
+            "price": 0
+          }
+        }
+      },
+      "api": {
+        "moderations": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {}
+        }
+      },
+      "recommended_api": "moderations"
+    },
+    "gpt-image-2.6-flare": {
+      "id": "gpt-image-2.6-flare",
+      "canonical_id": "openai/gpt-image-2.6-flare",
+      "type": "image",
+      "name": "GPT Image 2.6 Flare",
+      "description": "Fast image generation and editing with complexity control, markup-guided edits, SVG and animated GIF output",
+      "family": "gpt-image",
+      "open_weights": false,
+      "release_date": "2026-10-28",
+      "last_updated": "2026-10-28",
+      "modalities": {
+        "input": ["text", "image/jpeg", "image/png", "image/webp"],
+        "output": ["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": false
+        },
+        "reasoning": {
+          "supported": false
+        },
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": false,
+        "effort_updates": false
+      },
+      "limit": {
+        "context": 0,
+        "output": 0
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 5,
+            "cache": {
+              "read": 1.25
+            }
+          }
+        },
+        "image": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 2
+            }
+          },
+          "output": {
+            "price": 30
+          }
+        }
+      },
+      "api": {
+        "images": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/images"
+          }
+        }
+      },
+      "recommended_api": "images"
+    },
+    "__proto__": {
+      "id": "__proto__",
+      "canonical_id": "openai/gpt-6.3-astra",
+      "type": "chat",
+      "name": "Proto",
+      "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
+      "family": "gpt-astra",
+      "open_weights": false,
+      "knowledge": "2026-05-18",
+      "release_date": "2026-12-11",
+      "last_updated": "2026-12-11",
+      "modalities": {
+        "input": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp",
+          "application/pdf",
+          "audio/wav",
+          "audio/mpeg",
+          "audio/mp4",
+          "audio/webm",
+          "audio/ogg",
+          "audio/pcm"
+        ],
+        "output": ["text"]
+      },
+      "capabilities": {
+        "tools": {
+          "supported": true
+        },
+        "reasoning": {
+          "supported": true,
+          "effort": ["low", "medium", "high", "xhigh", "max"]
+        },
+        "cache": {
+          "implicit": {
+            "min_tokens": 1024
+          },
+          "explicit": {
+            "ttl": ["30m", "12h"],
+            "max_breakpoints": 4,
+            "min_tokens": 1024
+          }
+        },
+        "structured_output": true,
+        "temperature": false,
+        "top_p": false,
+        "top_k": false,
+        "system_updates": true,
+        "effort_updates": false,
+        "store": true,
+        "prompt_cache_key": true,
+        "service_tier": ["priority"],
+        "batch": true
+      },
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      },
+      "cost": {
+        "text": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4,
+              "write": {
+                "30m": 10,
+                "12h": 20
+              }
+            },
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 16,
+                "cache": {
+                  "read": 0.8,
+                  "write": {
+                    "30m": 20,
+                    "12h": 40
+                  }
+                }
+              }
+            ]
+          },
+          "output": {
+            "price": 40,
+            "overrides": [
+              {
+                "when": {
+                  "context": {
+                    "gt": 272000
+                  }
+                },
+                "price": 60
+              }
+            ]
+          }
+        },
+        "audio": {
+          "input": {
+            "price": 8,
+            "cache": {
+              "read": 0.4
+            }
+          }
+        },
+        "web_search": {
+          "price": 10
+        },
+        "multipliers": [
+          {
+            "when": {
+              "service_tier": {
+                "equals": "priority"
+              }
+            },
+            "factor": {
+              "text": 2,
+              "audio": 2
+            }
+          },
+          {
+            "when": {
+              "not": {
+                "region": {
+                  "equals": "global"
+                }
+              }
+            },
+            "factor": {
+              "text": 1.1,
+              "audio": 1.1
+            }
+          },
+          {
+            "when": {
+              "batch": {
+                "equals": true
+              }
+            },
+            "factor": {
+              "text": 0.5,
+              "audio": 0.5
+            }
+          }
+        ]
+      },
+      "api": {
+        "responses": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/responses"
+          },
+          "capabilities": {
+            "effort_updates": true,
+            "tools": {
+              "strict": true,
+              "choice": ["auto", "none", "required", "tool"],
+              "search": true,
+              "freeform": ["text", "lark", "regex"],
+              "updates": ["add", "remove", "replace"],
+              "async": true
+            }
+          }
+        },
+        "chat-completions": {
+          "base_url": "https://api.openai.com/v1",
+          "sdk": {
+            "aisdk": "@ai-sdk/openai",
+            "opencodeai": "@opencode/ai/providers/openai/chat"
+          },
+          "capabilities": {
+            "tools": {
+              "choice": ["auto", "none", "required", "tool"],
+              "freeform": ["text", "lark", "regex"],
+              "updates": [],
+              "async": false
+            }
+          }
+        }
+      },
+      "recommended_api": "responses",
+      "experimental": {
+        "modes": {
+          "fast": {
+            "service_tier": "priority",
+            "body": {
+              "service_tier": "priority"
+            }
+          }
+        }
+      }
+    }
+  }
+}

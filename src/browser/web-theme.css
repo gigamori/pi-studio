@@ -1,0 +1,122 @@
+/*
+ * web-theme.css — the VS Code theme variables the chat webview's styles read, for the web host,
+ * where no editor defines them. Values follow VS Code's Dark Modern theme; the page is dark.
+ * Loaded after webview.css (web host design 2.11).
+ */
+:root {
+  --vscode-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --vscode-font-size: 13px;
+  --vscode-editor-font-family: Consolas, "Courier New", monospace;
+  --vscode-editor-font-size: 14px;
+
+  --vscode-foreground: #cccccc;
+  --vscode-errorForeground: #f85149;
+  --vscode-focusBorder: #0078d4;
+  --vscode-textLink-foreground: #4daafc;
+  --vscode-textLink-activeForeground: #4daafc;
+
+  --vscode-editor-background: #1f1f1f;
+  --vscode-editorWidget-background: #202020;
+  --vscode-editorWidget-border: #313131;
+  --vscode-editorWarning-foreground: #cca700;
+  --vscode-editor-findMatchBackground: #9e6a03;
+  --vscode-editor-findMatchHighlightBackground: #ea5c0055;
+  --vscode-panel-border: #2b2b2b;
+
+  --vscode-input-background: #313131;
+  --vscode-input-foreground: #cccccc;
+  --vscode-input-border: #3c3c3c;
+  --vscode-inputValidation-errorBackground: #5a1d1d;
+  --vscode-inputValidation-errorForeground: #f8f8f8;
+  --vscode-inputValidation-warningBackground: #352a05;
+  --vscode-inputValidation-warningForeground: #f8f8f8;
+
+  --vscode-button-background: #0078d4;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: #026ec1;
+  --vscode-button-secondaryBackground: #313131;
+  --vscode-button-secondaryForeground: #cccccc;
+  --vscode-button-secondaryHoverBackground: #3c3c3c;
+  --vscode-badge-background: #616161;
+  --vscode-badge-foreground: #f8f8f8;
+  --vscode-toolbar-hoverBackground: #5a5d5e50;
+  --vscode-list-hoverBackground: #2a2d2e;
+  --vscode-scrollbarSlider-background: #79797966;
+
+  --vscode-editorGroupHeader-tabsBackground: #181818;
+  --vscode-tab-activeBackground: #1f1f1f;
+  --vscode-tab-activeForeground: #ffffff;
+  --vscode-tab-inactiveBackground: #181818;
+  --vscode-tab-inactiveForeground: #9d9d9d;
+  --vscode-tab-hoverBackground: #1f1f1f;
+
+  --vscode-terminal-ansiRed: #f14c4c;
+  --vscode-terminal-ansiBrightBlack: #666666;
+  --vscode-terminal-ansiBrightWhite: #e5e5e5;
+}
+
+html,
+body {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+/* Connection state from the page's transport shim (page.ts). */
+#pi-web-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 4px 12px;
+  background: var(--vscode-inputValidation-warningBackground);
+  color: var(--vscode-inputValidation-warningForeground);
+  font-size: 12px;
+}
+
+/* Editor-only buttons a page in a browser does not serve (the host refuses their commands too).
+   Open in Browser and the list URL's button are among them: the host sends this page
+   browserChatAvailable and browserListUrlAvailable false as well. */
+#sdk-file-btn,
+#sdk-tree-btn,
+#sdk-dashboard-btn,
+#sdk-open-browser-btn,
+#sdk-copy-list-url-btn {
+  display: none !important;
+}
+
+/* Phones. iOS Safari zooms the page in when a field whose text is smaller than 16px gets the
+   focus and leaves it zoomed, and a double tap zooms it too; zoomed, the cards no longer fit the
+   screen and a single tap on a file link does nothing. Pinch zoom still works. */
+html {
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+  textarea,
+  input,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* The height of the screen that shows (100vh is the height without Safari's bars), where the
+   browser knows it; webview.css's 100vh stays for the others. */
+html,
+body,
+#app {
+  height: 100dvh;
+}
+
+/* While a field has the focus on a phone, page.ts sets --pi-vvh: the page is as tall as what shows
+   above the keyboard. !important, because the heights in page.ts's markup are inline and win
+   otherwise. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #app {
+    height: var(--pi-vvh, 100dvh) !important;
+  }
+}

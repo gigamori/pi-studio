@@ -1,0 +1,1255 @@
+{
+  "name": "pi-studio",
+  "displayName": "Pi Studio",
+  "version": "0.1.0",
+  "description": "Rich VS Code integration for Pi coding agent",
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gigamori/pi-studio"
+  },
+  "homepage": "https://github.com/gigamori/pi-studio#readme",
+  "bugs": {
+    "url": "https://github.com/gigamori/pi-studio/issues"
+  },
+  "qna": "https://github.com/gigamori/pi-studio/issues",
+  "keywords": [
+    "pi",
+    "pi coding agent",
+    "ai",
+    "agent",
+    "chat",
+    "coding agent",
+    "llm",
+    "claude",
+    "mcp",
+    "subagent"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e2e",
+    "theme": "dark"
+  },
+  "publisher": "gigamori",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "clean": "node scripts/clean-dist.cjs",
+    "build": "node scripts/clean-dist.cjs && rolldown -c rolldown.config.ts && node scripts/check-bundle-order.cjs && node scripts/copy-assets.cjs && node scripts/write-sdk-pin.cjs && node scripts/write-build-id.cjs",
+    "dev": "rolldown -c rolldown.config.ts -w",
+    "package": "pnpm build && node scripts/bundle-web-host.cjs && node scripts/copy-vendor.cjs && vsce package --no-dependencies && node scripts/check-vsix.cjs --content",
+    "install-local": "pnpm package && code --install-extension *.vsix",
+    "fmt": "oxlint . --fix && oxfmt .",
+    "lint": "node scripts/check-control-chars.cjs && node scripts/check-test-comments.cjs && node scripts/check-config-reads.cjs && node scripts/check-addressing.cjs && node scripts/check-web-graph.cjs && oxlint . && oxfmt --check .",
+    "typecheck": "tsgo --noEmit --skipLibCheck",
+    "test": "pnpm lint && pnpm typecheck && vitest run"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-mcp": "1.11.0",
+    "@earendil-works/pi-tui": "1.11.0",
+    "@gigamori/pi-btw": "0.1.1",
+    "@gigamori/pi-claude-agent-sdk": "0.1.4",
+    "@gigamori/pi-child-session-core": "0.1.2",
+    "@gigamori/pi-decision-models": "0.1.2",
+    "@gigamori/pi-llm-wiki": "0.1.1",
+    "@gigamori/pi-model-prompts": "0.1.1",
+    "@gigamori/pi-remove": "0.1.1",
+    "@gigamori/pi-role-mode": "0.1.1",
+    "@gigamori/pi-shell-timeout": "0.1.1",
+    "@gigamori/pi-skill-fork": "0.1.2",
+    "@gigamori/pi-subagent": "0.1.1",
+    "@gigamori/pi-taskflow": "0.1.2",
+    "@gigamori/pi-todolist": "0.1.1",
+    "@gigamori/pi-tool-loop-guard": "0.1.2",
+    "@gigamori/pi-tools-yaml-dispatcher": "0.1.1",
+    "@gigamori/pi-web-ui": "file:../pi-web-ui",
+    "@mariozechner/mini-lit": "^0.2.0",
+    "@sinclair/typebox": "^0.34.41",
+    "lit": "^3.3.1",
+    "lovely-mermaid": "0.3.3",
+    "lucide": "^0.544.0",
+    "marked": "^18.0.4",
+    "proper-lockfile": "4.1.2",
+    "tree-sitter-bash": "0.25.1",
+    "typebox": "1.3.27",
+    "web-tree-sitter": "0.27.2",
+    "ws": "^8.21.0",
+    "yaml": "^2.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "@types/vscode": "~1.105.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260320.1",
+    "@vscode/vsce": "^4.0.0",
+    "dompurify": "^3.4.17",
+    "happy-dom": "^20.10.6",
+    "oxfmt": "^0.41.0",
+    "oxlint": "^1.56.0",
+    "rolldown": "1.2.14",
+    "vitest": "^4.1.7"
+  },
+  "contributes": {
+    "configuration": [
+      {
+        "title": "Pi Coding Agent",
+        "properties": {
+          "pi.hideThinkingBlock": {
+            "type": "boolean",
+            "default": false,
+            "description": "Hide the thinking/reasoning blocks in pi-studio's chat view. Not written to settings.json, so it does not change the pi CLI. A change saved from pi-studio's settings panel applies to the open chat views at once. A change made in the VS Code settings editor is read when a chat view starts: reload the window (or run Developer: Reload Webviews)."
+          },
+          "pi.shellPath": {
+            "type": "string",
+            "default": "",
+            "description": "Shell path for command execution (empty = system default). Each time pi-studio builds its services, it copies this value into the global settings.json of pi (~/.pi/agent/settings.json by default), which the pi CLI shares, so the CLI uses this shell too. An empty value removes a shellPath that was set from the CLI."
+          },
+          "pi.enableSkillCommands": {
+            "type": "boolean",
+            "default": true,
+            "description": "List skills in the slash-command menu. Only the menu changes: a skill can still be run by typing /<name> or /skill:<name>. Not written to settings.json, so it does not change the pi CLI."
+          },
+          "pi.tabNameMaxLength": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "description": "Maximum character length for auto-generated tab names (derived from the first user message when the session has no explicit name)"
+          },
+          "pi.oauth.callbackHost": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "description": "Interface the OAuth loopback callback server binds to during provider login (sets PI_OAUTH_CALLBACK_HOST). Leave empty to keep pi's default (127.0.0.1). Providers advertise the redirect as localhost, so on hosts where localhost resolves to ::1 the callback never arrives; set \"::\" to listen on both stacks. Note: \"::\" and \"0.0.0.0\" also make the callback port reachable from the LAN for the duration of the login. It applies to the Anthropic, OpenAI (ChatGPT) and OpenRouter logins; the Radius gateway login, the Google AI Ultra login and the OAuth sign-in of an MCP server always listen on 127.0.0.1. Machine-only so a workspace cannot open the login callback to the LAN; set it in your user settings (with Remote, the remote user settings)."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Child Sessions",
+        "properties": {
+          "pi.subagent.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the subagent tool and agent slash commands"
+          },
+          "pi.subagent.contextMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "inherit",
+              "handoff"
+            ],
+            "default": "none",
+            "description": "Default context mode for subagent invocation. none: fresh context. inherit: inherit parent history. handoff: inject handoff text."
+          },
+          "pi.subagent.nested": {
+            "type": "boolean",
+            "default": false,
+            "description": "Allow subagents to spawn nested subagents"
+          },
+          "pi.subagent.depthLimit": {
+            "type": "integer",
+            "default": 2,
+            "minimum": 0,
+            "description": "Maximum recursion depth for nested subagents"
+          },
+          "pi.subagent.explicitModels": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Explicit per-call model channel for the subagent tool (the `model` argument). `\"registry\"` exposes every model available to the child session; an array of `{ \"model\": \"<id>\", \"provider\": \"<provider>\" }` objects exposes exactly those models (ids may contain slashes; matching is case-sensitive). Unset keeps the channel off: the `model` argument stays absent from the tool schema. The same channel lets the delegation contract's `resolve` carry a thinking level the user named (`request.thinking`); no separate setting enables it, and with the channel unset such a request is blocked. Single-machine setups typically want `\"registry\"`; shared machines should list the allowed models explicitly. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.childSession.stopGraceSeconds": {
+            "type": "number",
+            "scope": "machine",
+            "default": 30,
+            "exclusiveMinimum": 0,
+            "markdownDescription": "Maximum confirmation wait after a child session stop request (seconds), including cancellation without a deadline. Use a positive finite number. Unset uses 30; an invalid value warns once and falls back to 30. This is not a strict wall-clock limit on the entire child invocation, and a non-cooperative child may remain unconfirmed. Machine-only: workspace settings cannot change this wait. After changing it, run **Pi: Reload Extensions & Settings** (`/reload`) to apply to subsequent children."
+          },
+          "pi.childSession.timeoutSeconds": {
+            "type": "number",
+            "scope": "machine",
+            "default": 3300,
+            "exclusiveMinimum": 0,
+            "maximum": 2147483,
+            "markdownDescription": "Deadline of one delegation to a child session (seconds): the default and the upper bound of the subagent tool's `timeout`, and the deadline of a skill-fork run. Use a number above 0 and at most 2147483. Unset uses 3300; an invalid value warns once and falls back to 3300. The delegation contract reports this value as `defaultTimeoutSeconds` and `maxTimeoutSeconds`. Machine-only: workspace settings cannot change this limit. After changing it, run **Pi: Reload Extensions & Settings** (`/reload`) to apply to subsequent children."
+          },
+          "pi.skillFork.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable context: fork for skills. Skills with context: fork in their SKILL.md frontmatter run in an isolated pi session instead of inline. User-scope (~/.pi/skills) skills always fork and inject shell; project-scope (<cwd>/.pi/skills) skills fork only when the workspace is trusted (see pi.projectTrust.requireExplicitTrust and the /trust command)."
+          },
+          "pi.childSession.model.basicProvider": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Provider for basic-level subagent (mechanical work) (e.g. `anthropic`, `openai`, `google`). Must be set together with `pi.childSession.model.basicModel` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22basic%22%5D)"
+          },
+          "pi.childSession.model.basicModel": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Model ID for basic-level subagent (mechanical work) (e.g. `claude-sonnet-5`). Must be set together with `pi.childSession.model.basicProvider` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22basic%22%5D)"
+          },
+          "pi.childSession.model.basicThinking": {
+            "type": "string",
+            "scope": "machine",
+            "enum": [
+              "inherit",
+              "off",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "default": "inherit",
+            "description": "Thinking/reasoning level for basic-level subagent (mechanical work). With `pi.subagent.explicitModels` set, a thinking level the user names in a delegation-contract request replaces this value, and changing this value does not make an already approved fixed resolution reference stale. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.childSession.model.proProvider": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Provider for pro-level subagent (normal analysis or implementation) (e.g. `anthropic`, `openai`, `google`). Must be set together with `pi.childSession.model.proModel` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22pro%22%5D)"
+          },
+          "pi.childSession.model.proModel": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Model ID for pro-level subagent (normal analysis or implementation) (e.g. `claude-sonnet-5`). Must be set together with `pi.childSession.model.proProvider` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22pro%22%5D)"
+          },
+          "pi.childSession.model.proThinking": {
+            "type": "string",
+            "scope": "machine",
+            "enum": [
+              "inherit",
+              "off",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "default": "inherit",
+            "description": "Thinking/reasoning level for pro-level subagent (normal analysis or implementation). With `pi.subagent.explicitModels` set, a thinking level the user names in a delegation-contract request replaces this value, and changing this value does not make an already approved fixed resolution reference stale. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.childSession.model.ultraProvider": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Provider for ultra-level subagent (design, diagnosis, or critical review) (e.g. `anthropic`, `openai`, `google`). Must be set together with `pi.childSession.model.ultraModel` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22ultra%22%5D)"
+          },
+          "pi.childSession.model.ultraModel": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Model ID for ultra-level subagent (design, diagnosis, or critical review) (e.g. `claude-sonnet-5`). Must be set together with `pi.childSession.model.ultraProvider` — setting only one of the two blocks that level. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply. [Select from available models](command:pi.selectChildSessionModel?%5B%22ultra%22%5D)"
+          },
+          "pi.childSession.model.ultraThinking": {
+            "type": "string",
+            "scope": "machine",
+            "enum": [
+              "inherit",
+              "off",
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "default": "inherit",
+            "description": "Thinking/reasoning level for ultra-level subagent (design, diagnosis, or critical review). With `pi.subagent.explicitModels` set, a thinking level the user names in a delegation-contract request replaces this value, and changing this value does not make an already approved fixed resolution reference stale. These settings are machine-only so workspace settings cannot change deployment or cost routing. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.childSession.mcp.declaredChildren": {
+            "type": "string",
+            "scope": "machine",
+            "enum": [
+              "exclude",
+              "include"
+            ],
+            "default": "exclude",
+            "markdownDescription": "Which child sessions (subagent, skill-fork, taskflow) receive MCP tools when `pi.mcp.enableInChildSessions` is on. A child is tool-declaring when its agent definition or skill sets `tools:` / `allowed-tools:`, or a non-empty `disallowedTools:`. `exclude` (default): tool-declaring children get no MCP (no server is started for them and MCP tool calls are blocked); children that declare no tools get MCP. `include`: no restriction. Tool-declaring children also start MCP and receive its direct tools, and the declared list does not limit MCP direct tools (a tool-declaring child that joins a services bundle where MCP is already registered keeps its allowlist, so what it receives depends on order; do not rely on it). Machine-only so workspace settings cannot loosen the child tool boundary; any other value is treated as `exclude`. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply to children created afterwards."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Safety",
+        "properties": {
+          "pi.workspaceSandbox.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Restrict file tool access to workspace folders, agent config dir, and explicitly allowed paths"
+          },
+          "pi.workspaceSandbox.allowedPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "machine",
+            "description": "Additional paths outside workspace that tools are allowed to access (supports ~ for home dir; on Windows also Git Bash / WSL / Cygwin drive forms such as /c/work, read as C:\\work). Machine-only so a workspace cannot widen the sandbox; set it in your user settings (with Remote, the remote user settings)."
+          },
+          "pi.workspaceSandbox.shellReview": {
+            "type": "boolean",
+            "default": false,
+            "description": "Review shell commands (the bash and powershell tools) for path violations and irreversible effects before execution, with the engine pi.workspaceSandbox.shellReviewEngine selects: a lightweight LLM or a local decider server (requires sandbox enabled)"
+          },
+          "pi.workspaceSandbox.shellReviewDeciderThreshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.4,
+            "scope": "machine",
+            "description": "A question of the decider whose score is at or above this value flags the command (one confirmation dialog). Machine-only so a workspace cannot loosen the review; set it in your user settings (with Remote, the remote user settings). A value that is not a number from 0 to 1 falls back to the default with a warning."
+          },
+          "pi.workspaceSandbox.shellReviewDeciderTimeoutSeconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "default": 30,
+            "scope": "machine",
+            "description": "Seconds to wait for the decider server to answer one review. If it does not answer in time, the command is blocked. A value that is not a number above 0 falls back to the default with a warning."
+          },
+          "pi.decisionModels.servers": {
+            "type": "array",
+            "scope": "machine",
+            "default": [],
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "url",
+                "models"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Provider id the server's models are listed under."
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Base URL of the decision server, without /v1 (for example http://127.0.0.1:8080)."
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Model ids to register, as the server lists them (GET /v1/models). A server with no model is not registered."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Deprecated: declare decision servers in models.json as \"type\": \"classifier\" entries instead (Settings panel, Decision servers, Move to models.json). A server here whose name models.json declares is ignored. Decision servers to register as model providers, so a use of a decision model (such as Shell Review's decider) can be bound to one of their models. Each entry has a name (the provider id), a url (the base URL, without /v1) and the models to register. The server is not asked when it is registered; a model the server does not serve fails when it is called. A server that needs an API key takes it from the authentication panel (Set Key), not from this setting. Machine-only so a workspace cannot point a use at its own server; set it in your user settings (with Remote, the remote user settings). Run Pi: Reload Extensions & Settings (/reload) to apply."
+          },
+          "pi.decisionModels.roles": {
+            "type": "object",
+            "scope": "machine",
+            "default": {},
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "provider",
+                "model"
+              ],
+              "properties": {
+                "provider": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "The decision model each use is bound to: the use's id (shell-review for Shell Review's decider) mapped to { provider, model }. Shell Review's decider accepts only a model of the typesafe-system-one API; with no binding, or a binding the model registry cannot resolve, the command is blocked. Read when the use calls the model, so a change applies from the next command. Machine-only so a workspace cannot change which model a use trusts; set it in your user settings (with Remote, the remote user settings)."
+          },
+          "pi.workspaceSandbox.shellReviewEngine": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "decider"
+            ],
+            "default": "llm",
+            "description": "How Shell Review judges each command, read per command. llm: a lightweight LLM (pi.workspaceSandbox.shellReviewProvider and shellReviewModel) judges the command. decider: a decision model on a local decider server answers a fixed set of questions about the command; the command is blocked when the server cannot answer. Any other value blocks every reviewed command."
+          },
+          "pi.workspaceSandbox.shellReviewModel": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Model ID for shell review (e.g. `claude-sonnet-5`). Must be set together with `pi.workspaceSandbox.shellReviewProvider` — setting only one of the two blocks shell review. Empty (with shellReviewProvider also empty) = use the current session model. Machine-only so a workspace cannot pick the model that judges its own commands; set it in your user settings (with Remote, the remote user settings). [Select from available models](command:pi.selectShellReviewModel)"
+          },
+          "pi.workspaceSandbox.shellReviewProvider": {
+            "type": "string",
+            "scope": "machine",
+            "default": "",
+            "markdownDescription": "Provider for the shell review model (e.g. `anthropic`, `openai`, `google`). Must be set together with `pi.workspaceSandbox.shellReviewModel` — a model ID alone cannot be resolved to a unique provider/auth path, so setting only one of the two blocks shell review. Empty (with shellReviewModel also empty) = use the current session model. Machine-only so a workspace cannot pick the model that judges its own commands; set it in your user settings (with Remote, the remote user settings). [Select from available models](command:pi.selectShellReviewModel)"
+          },
+          "pi.shellGuard.nonGitBash": {
+            "type": "string",
+            "enum": [
+              "block",
+              "warn"
+            ],
+            "default": "block",
+            "scope": "machine",
+            "description": "Always on (independent of Workspace Sandbox). On Windows, action to take when the resolved bash shell is not Git Bash/MSYS2 — \"block\" refuses bash commands, \"warn\" allows them after a one-time notification. No effect on non-Windows platforms. Machine-only so a workspace cannot relax the guard; set it in your user settings (with Remote, the remote user settings)."
+          },
+          "pi.permissionGate.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Prompt for confirmation before running dangerous bash commands (rm -rf, sudo, chmod/chown 777)"
+          },
+          "pi.protectedPaths.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Block write/edit operations to protected paths (.env, .git/, node_modules/, and pi's settings.json files: ~/.pi/agent/settings.json and <workspace>/.pi/settings.json)"
+          },
+          "pi.projectTrust.requireExplicitTrust": {
+            "type": "boolean",
+            "default": true,
+            "scope": "machine",
+            "description": "Require an explicit trust decision before a workspace's project-scope .pi/ resources load: settings.json, extensions, skills, prompts, themes, packages, tools.yaml, and mcp.json. When true (default), an untrusted workspace loads none of these until you grant trust with the /trust command (decision shared with the pi CLI); user/global ~/.pi resources always load. Set to false to trust automatically every workspace with no saved decision; a workspace saved as \"do not trust\" stays untrusted. Machine-only so a workspace's .vscode/settings.json cannot turn the gate off; set it in your user settings (with Remote, the remote user settings)."
+          },
+          "pi.gitCheckpoint.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable Git Checkpoint feature: manual + limited auto checkpoints saved as git refs, restore from chat panel / tree markers. Also gates the per-checkpoint diff preview (📄 Show diff button on mutating toolResult bubbles, and 'Show diff' in the checkpoint marker menu) — disabling this turns off both restore and diff preview."
+          },
+          "pi.gitCheckpoint.autoLimit": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "default": 50,
+            "description": "Maximum number of auto-origin checkpoints. Older ones are pruned when exceeded. Use \"unlimited\" (string) to disable pruning. Setting 0 means no auto checkpoints are retained — newly created ones are pruned immediately."
+          },
+          "pi.gitCheckpoint.manualLimit": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "default": "unlimited",
+            "description": "Maximum number of manual-origin checkpoints. Older ones are pruned when exceeded. Use \"unlimited\" (string) to disable pruning. Setting 0 means no manual checkpoints are retained — newly created ones are pruned immediately."
+          },
+          "pi.browserChat.allowRemoteImages": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "description": "Allow images from https: addresses in the chat (the VS Code chat panel, the Power access page and the page of the separate web host) and in the kanban board. When true (default), the Content-Security-Policy of these pages has https: in img-src, so an image that a reply or a markdown file points to is fetched when it is shown: its host gets a request and can tell the content was viewed, and a reply written under prompt injection can put data into the image address. Set to false to leave https: out of img-src: those images are not loaded; images the extension serves itself and data: images still show. A change reaches the chat views that are open (the sidebar and editor tabs) when the window is reloaded (an editor tab opened afterwards has it at once), an open browser page (Power access or the web host) when it is reloaded, and the kanban board at its next refresh. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot turn it back on (in a Remote window too, the value is the one on this PC)."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Context Extensions",
+        "properties": {
+          "pi.rulesDirectory.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Scan <workspace>/.pi/rules/ for project rule files, only while the project is trusted (see /trust). Set pi.rulesDirectory.supportClaudeRules to read <workspace>/.claude/rules/ as well. Rules with no path patterns and no description are added to the system prompt, rules with only a description are listed there for the agent to read on demand, and rules whose paths/globs match a path written in the prompt are added there too. A rule with paths/globs is also added to the context as a message after the agent reads, edits or writes a matching file (not again while it is still in the context). This applies in the main session and in a subagent, skill-fork or taskflow Agent-tool child."
+          },
+          "pi.rulesDirectory.supportClaudeRules": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also read <workspace>/.claude/rules/ when pi.rulesDirectory.enabled is on. These rules are read whatever the project's trust, as CLAUDE.md is, so a cloned repository's .claude/rules/ reaches the system prompt without /trust. A change applies on /reload. Rules from both directories are kept: a file of the same relative path in each is two rules."
+          },
+          "pi.nestedAgentsMd.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Tell the agent about the AGENTS.md (or CLAUDE.md) of directories below the session's working directory when its work reaches them; the files of the working directory and its parents are loaded as before. After a read, the paths of the unread files that apply to the file's directory are added to the context as a message. An edit, write, bash or PowerShell call (for a command: the directories it moves into with cd and the git -C directories) is not run while one of them is unread. It is run once they have been read in an earlier response, or when it is made again in a later response that does not read them too. Independent of pi.rulesDirectory.enabled. Subagent and skill-fork child sessions get it too unless their extensions: declaration leaves it out; taskflow Agent-tool child sessions always get it; /btw side sessions do not."
+          },
+          "pi.roleMode.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable role-mode integration: bundled in-process extension that injects per-turn framework + mode body + role declaration based on colon mode:<name> and role:<value> slugs. Also surfaces a mode select and a role button in the chat panel toolbar that insert those colon slugs. There are no /mode /role slash commands."
+          },
+          "pi.taskflow.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable taskflow project context injection. Applies only when pj: is explicit; the chat-panel project selector reflects/sets the active project but does not auto-insert pj:."
+          },
+          "pi.taskflow.routerProvider": {
+            "type": "string",
+            "default": "",
+            "description": "Provider for the taskflow router agents' model (auto-set when you pick a model via 'Pi: Select Router Model'). Used together with routerModel; if either is empty, the router agents use their own model (sonnet). If this provider fails before an agent makes any tool call, the agents move on to the next model and this provider is skipped for 10 minutes (see routerModel)."
+          },
+          "pi.taskflow.routerModel": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Model ID for the taskflow router agents (project-router / progress-router), used together with routerProvider. The agents try models in this order: the routerProvider/routerModel pair, their own model (`sonnet`), then the current session model. A model that cannot be resolved is skipped; if none of the declared models resolves, a warning is written to the Pi Taskflow output channel. A model that fails at run time before the agent makes any tool call (an error reply such as a usage limit, or a request that cannot start, such as missing credentials) is skipped in favour of the next one, and the remaining models on the same provider are skipped too. Each failed attempt that is followed by another candidate is written to the output channel (the last failure is in the returned error), and when a fallback ran the result ends with a `[Agent tool: model fallback — …]` line. That provider is then skipped by later calls for 10 minutes (cleared at the next session start); if every candidate is cooling down, the last one is still tried, and when the candidates are used up without a success, the last cooled candidate whose provider has not failed in that call is tried once. A failure after a tool call, an abort, or a reply cut at the output length limit (returned with a notice line) does not move on. If every model fails, the call returns an error listing each one. [Select from available models](command:pi.selectRouterModel)"
+          },
+          "pi.taskflow.reminderMode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "manifest"
+            ],
+            "default": "full",
+            "description": "Per-turn taskflow guidelines reminder variant. `full` (default): inject the complete reminder digest. `manifest`: a lower-cost digest with conditional rules compressed to recall labels (unconditional per-turn mandates stay full). After changing this setting, run Pi: Reload Extensions & Settings (/reload) to apply."
+          },
+          "pi.taskflow.sweepMax": {
+            "type": "integer",
+            "default": 50,
+            "minimum": 0,
+            "description": "Cap on stale taskflow state files removed at the end of each turn, oldest first: sidecar markers and session-state files with no project, older than 7 days. 0 removes none. After changing this setting, run Pi: Reload Extensions & Settings (/reload) to apply."
+          },
+          "pi.taskflow.kanban.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the /kanban slash command and Pi: Open Kanban Board command to display a Trello-like task board for all taskflow projects. Takes effect only while pi.taskflow.enabled is on as well."
+          },
+          "pi.llmWiki.enabled": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Enable llm-wiki knowledge base integration (wiki:on/off, llm-wiki:file markers, wiki-init/wiki-query/wiki-view skills). Requires `uv` on PATH. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.llmWiki.execTimeoutMs": {
+            "type": "number",
+            "default": 15000,
+            "exclusiveMinimum": 0,
+            "markdownDescription": "Timeout (ms) for each llm-wiki subprocess call (`uv run llmwiki <verb>`). A hung wiki subprocess would otherwise block the start of every turn indefinitely; on timeout the process is killed and the wiki goes dormant for the session with a one-time warning. A non-positive value falls back to the default (15000). Applies after **Pi: Reload Extensions & Settings** (`/reload`)."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Extensions",
+        "properties": {
+          "pi.askUser.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the ask_user tool in the main session: the agent asks you questions in a form at its tool call in the chat (header, full question, options with descriptions, single or multiple choice, and an Other field). With pi.taskflow.enabled the tool is enabled whatever this setting says. Child sessions (subagent, skill-fork) never get it."
+          },
+          "pi.todolist.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the Todolist extension (todo_write tool, 4-status linear model, draft gate, host-driven picker). When off, the tool and its prompt description are not loaded."
+          },
+          "pi.handoff.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable the /handoff command to transfer context to a new focused session"
+          },
+          "pi.userDefinedTools.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable user-defined tools from tools.yaml (<workspace>/.pi/tools.yaml, else ~/.pi/agent/tools.yaml). When on, each yaml entry is registered as an LLM tool via the bundled tools-yaml-dispatcher. Toggle individual tools with the /tools command or Pi: Manage Tools. When off, no user-defined tools are loaded regardless of tools.yaml."
+          },
+          "pi.btw.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the /btw command: an ephemeral side question that inherits the current context, keeps its question and answer out of the session (what it consumed is recorded in the current session as a usage entry), can use read-only tools (read, grep, find, ls), and shows the final answer in a dismissible overlay. Overlay keys: c = copy answer, f = fork the question, tool exchanges and answer into a new session, Enter/Esc = dismiss. Supports explicit /btw mode:<name> / role:<value> slugs (reuses role-mode's modes)."
+          },
+          "pi.remove.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the /remove command: permanently deletes the current session file together with its subagent / skill-fork child and grandchild sessions, then closes the session's tab the way the tab's close button does: the active tab moves to the tab on the right, else the one on the left, and a new session opens only when it was the only one. A confirmation lists what will be deleted first. The deletion cannot be undone (nothing is moved to a trash). Sessions created by /handoff and /fork are not deleted, and the session's git checkpoint refs (refs/pi-checkpoints/<id>) are kept."
+          },
+          "pi.shellTimeout.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Give the bash and PowerShell tools of the chat session a timeout: a call with no timeout gets pi.shellTimeout.seconds, and a longer one is cut back to it. Off by default. Child sessions started by subagent, skill-fork and the taskflow Agent tool always get a limit of their own, whatever this setting says: 600 seconds, or the seconds set in <agentDir>/extensions/shell-timeout/config.json; pi.shellTimeout.seconds does not change it. Run a command that takes longer in the background and poll it. Run **Pi: Reload Extensions & Settings** (/reload) to apply."
+          },
+          "pi.shellTimeout.seconds": {
+            "type": "number",
+            "default": 600,
+            "exclusiveMinimum": 0,
+            "maximum": 2147483,
+            "description": "Default and upper bound, in seconds, of the timeout of a bash or PowerShell call while pi.shellTimeout.enabled is on. Use a number above 0 and at most 2147483; an invalid value warns and uses the seconds set in <agentDir>/extensions/shell-timeout/config.json, or 600 when that has none. Run **Pi: Reload Extensions & Settings** (/reload) to apply."
+          },
+          "pi.claudeAgentSdk.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Register the pi-claude-agent-sdk provider (routes pi model calls through the Claude Agent SDK, driving Claude as a plain pi model). Adds models pi-claude-agent-sdk/{default,sonnet,haiku} to the model selector. Requires the claude binary to be installed and authenticated (Claude Code login or ANTHROPIC_API_KEY); the binary is not bundled in the extension. The Claude Agent SDK's JavaScript is not bundled either: while this is on, Pi Studio downloads the version it pins (about 2 MB) from the npm registry (registry.npmjs.org) into its global storage in the background the first time it is missing, and checks it against a SHA-512 fixed in the extension before using it. Turn that off with pi.claudeAgentSdk.autoDownload or the PI_OFFLINE environment variable."
+          },
+          "pi.claudeAgentSdk.autoDownload": {
+            "type": "boolean",
+            "default": true,
+            "scope": "machine",
+            "markdownDescription": "Download the Claude Agent SDK the provider needs when it is not on this machine yet. Only applies while `pi.claudeAgentSdk.enabled` is on. On: the version pinned by this Pi Studio is fetched from `pi.claudeAgentSdk.registry` in the background (about 2 MB, once per version), checked against a SHA-512 fixed in the extension, and unpacked into the extension's global storage. Off: nothing is downloaded, and the provider says so when it is used; put the SDK in place yourself and set `pi.claudeAgentSdk.path`. Setting the environment variable `PI_OFFLINE` (to any value, `0` included) stops the download too. Run **Pi: Reload Extensions & Settings** (`/reload`) to apply. Machine-only so a workspace cannot turn it back on."
+          },
+          "pi.claudeAgentSdk.path": {
+            "type": "string",
+            "default": "",
+            "scope": "machine",
+            "markdownDescription": "Absolute path of a directory that holds an unpacked Claude Agent SDK (`@anthropic-ai/claude-agent-sdk`: its `package.json` and `sdk.mjs`) of exactly the version this Pi Studio pins. Empty (default): use a bundled development copy if there is one, else the downloaded one. When set, it is used instead of everything else and nothing is downloaded; a directory with another version or none fails with a message that names the version needed. Run **Pi: Reload Extensions & Settings** (`/reload`) to apply. Machine-only."
+          },
+          "pi.claudeAgentSdk.registry": {
+            "type": "string",
+            "default": "https://registry.npmjs.org",
+            "scope": "machine",
+            "markdownDescription": "Base URL of the npm registry the Claude Agent SDK is downloaded from (`<registry>/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-<version>.tgz`), for a mirror or a proxy registry. `https` only, except `http` for `127.0.0.1`, `localhost` and `[::1]`; no user name, password, query or fragment. The download is checked against a SHA-512 fixed in the extension, so a registry cannot change what is installed. Run **Pi: Reload Extensions & Settings** (`/reload`) to apply. Machine-only."
+          },
+          "pi.claudeAgentSdk.residentSession": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "markdownDescription": "`on`: keep one `claude` process per pi session and send it only what is new, so the conversation is read back from the prompt cache. `off`: start a `claude` process per model call and send the whole history. Read on every call; turning it off closes each session's process at its next call. The environment variable `PI_CLAUDE_AGENT_SDK_RESIDENT=off` forces `off`."
+          },
+          "pi.claudeAgentSdk.promptCacheTtl": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "1h",
+              "5m"
+            ],
+            "default": "auto",
+            "markdownDescription": "Prompt-cache TTL the `claude` process asks Anthropic for. `auto`: the CLI decides (`CLAUDE_CODE_PROMPT_CACHE_TTL` / `FORCE_PROMPT_CACHING_5M` in the environment still apply). `1h` / `5m`: force that TTL; `1h` also drops `FORCE_PROMPT_CACHING_5M`. With the resident session on, an unused session's process is kept for 5 minutes (`5m`) or 60 minutes (`1h`, `auto`). Read on every call."
+          },
+          "pi.claudeAgentSdk.entrypoint": {
+            "type": "string",
+            "default": "my-ps10",
+            "scope": "machine",
+            "description": "Value passed as CLAUDE_CODE_ENTRYPOINT. An empty or invalid value uses my-ps10. Applies to the next model call, Web tool call or model catalog fetch. Saved in VS Code user settings only; does not change Pi CLI settings."
+          },
+          "pi.claudeAgentSdk.settingSources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "user",
+                "project",
+                "local"
+              ]
+            },
+            "uniqueItems": true,
+            "default": [],
+            "scope": "machine",
+            "markdownDescription": "Claude Code configuration sources the `claude` process loads (`--setting-sources`). Empty (default) = full isolation: no CLAUDE.md, no `~/.claude` settings, no project `.mcp.json`. In a workspace pi does not trust, `project` and `local` are dropped. Machine-only so a workspace cannot loosen the isolation. Read on every call."
+          },
+          "pi.claudeAgentSdk.strictMcpConfig": {
+            "type": "boolean",
+            "default": true,
+            "scope": "machine",
+            "markdownDescription": "Pass `--strict-mcp-config` so MCP servers from `~/.claude.json` / `.mcp.json` are ignored and only the in-process `cc` server (pi's tools) is used. Turning it off only adds token overhead, since pi runs the tools itself, and has no effect in a workspace pi does not trust. Machine-only so a workspace cannot loosen the isolation. Read on every call."
+          },
+          "pi.claudeAgentSdk.webTools": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "confirm",
+              "off"
+            ],
+            "default": "auto",
+            "scope": "machine",
+            "markdownDescription": "Web tools `claude_web_search` / `claude_web_fetch`, offered to the main session and to subagent / skill-fork children while a `pi-claude-agent-sdk` model is selected. Each call runs a separate `claude` query that reaches the network. `auto`: offered and run without asking. `confirm`: offered, and each fetch asks first (a child has no dialog, so its fetches are refused). `off`: not offered. Replaces `webTools` in `settings.json`. Machine-only so a workspace cannot lift your `off` / `confirm`; a workspace that turns the provider on and selects a Claude model gets the tools under the default `auto`. Read at each call."
+          },
+          "pi.mcp.enabled": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Enable MCP (pi's built-in MCP extension) in the main session: servers from `~/.pi/agent/mcp.json` and, in a trusted workspace, `<workspace>/.pi/mcp.json` are started (stdio commands are spawned, HTTP servers are connected) and their tools registered as `mcp__<server>__<tool>`. A server without `exposure` is `direct` here (pi CLI: `codemode`). Old `@gigamori/pi-mcp` keys (`disabled`, `directTools`, `requestTimeoutMs`) are ignored. **Trust warning**: commands in mcp.json are spawned without confirmation. This setting alone decides whether the main session loads MCP and overrides settings.json: on loads MCP even if `-builtin:mcp` or a `!` pattern in the settings.json `extensions` list excludes it; off keeps it out whatever settings.json says. The pi CLI still follows settings.json. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.mcp.enableInChildSessions": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Also give MCP to child sessions (subagent, skill-fork, taskflow). Requires `pi.mcp.enabled`. Children that share a services bundle share one set of server processes, started at the first child's first prompt; `-builtin:mcp` in settings.json does not apply to children. Which children get MCP is set by `pi.childSession.mcp.declaredChildren`. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply to children created afterwards."
+          },
+          "pi.codemode.enabled": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Enable codemode (pi's built-in `codemode` tool) in the main session. The model then writes JavaScript that runs in a sandbox and calls other tools, including MCP tools whose `exposure` is `codemode`; each call the script makes goes through the session's tool pipeline, so permission checks and guards apply as for a direct call. The tool is registered inactive: it becomes active when `defaultTools` in settings.json names it (`\"+codemode\"`) or, with `pi.mcp.enabled` on, when an MCP server whose `exposure` is `codemode` is configured or a connected server has a `direct` tool whose parameter names providers reject (pi moves it to `codemode`, and it cannot be called while this setting is off). `codemode.mode` and `codemode.inlineBudget` in settings.json apply. This setting alone decides whether the main session loads codemode and overrides settings.json: on loads codemode even if `-builtin:codemode` or a `!` pattern in the settings.json `extensions` list excludes it; off keeps it out whatever settings.json says. The pi CLI still follows settings.json. Child sessions (subagent, skill-fork, taskflow) never get codemode. After changing this setting, run **Pi: Reload Extensions & Settings** (`/reload`) to apply."
+          },
+          "pi.usageLimitResume.fiveHour": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Resume a chat automatically after a 5-hour usage limit resets: zai code `1308`, the Claude Agent SDK provider's `session` / `5-hour limit` (read from the provider's `rejected` rate-limit information when it is attached, otherwise from the wording), and ChatGPT (Codex) `Try again in ~N min` with N up to 300. The session waits idle (the status line shows the time; `/usage-resume cancel` stops it), then sends a short resume message. Sending a message, running a shell command, or changing the model cancels the wait. Main sessions only; read at every check, so a change applies without a reload."
+          },
+          "pi.usageLimitResume.weeklyOrLonger": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Resume a chat automatically after a weekly or longer usage limit resets: zai code `1310`, the Claude Agent SDK provider's `weekly limit` (including the per-model Opus and Sonnet weekly limits when the provider's rate-limit information is attached), and ChatGPT (Codex) `Try again in ~N min` with N over 300. Works like `#pi.usageLimitResume.fiveHour#`; a wait can last days, and it is not sent automatically if VS Code was closed or the PC asleep when it came due. Main sessions only; read at every check."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Browser Access",
+        "properties": {
+          "pi.browserAccess.caddyDir": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "markdownDescription": "Where the Caddy for Browser Access lives: the Caddyfile pi-studio generates, and what the bundled pi-studio-caddy skill puts there (the Caddy executable it fetches with your approval, its wrapper Caddyfile, Caddy's data with Caddy's own CA, the pidfile and the log). Empty: `caddy` in the agent directory (`~/.pi/agent/caddy`). An absolute path, or one that starts with `~`. While `#pi.browserAccess.power.origins#` or `#pi.browserAccess.restricted.origins#` lists an origin, pi-studio writes `Caddyfile.generated` here from the origins and the port ranges (and the front secret of Restricted access, so the file is for you only), and again whenever one of them changes; a running Caddy has to be restarted then (ask the agent: `/skill:pi-studio-caddy`). With a Restricted access origin, pi-studio also puts `restricted-auth.caddy` here while it is missing: the members' sign-in, which you write and pi-studio never writes again. Do not use a temporary directory: when it is emptied, Caddy makes a new CA that every device has to trust again. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.power.enabled": {
+            "type": "boolean",
+            "default": false,
+            "scope": "machine",
+            "markdownDescription": "Turn Power access on: show this window's chats in a browser on this PC or on a device that reaches it through a proxy. When on, the chat panel's toolbar has a Browser Access button, and the commands **Pi: Browser Access: Open This Chat in Browser** and **Pi: Browser Access: Stop Power Access in This Window** work: the first opens the chat of the active tab in the system browser through a one-time URL, which works once and for 60 seconds. The chat server starts with VS Code. Whoever opens such a URL can use the agent on this PC, so keep it to yourself. This is a per-profile switch: it is machine-scoped, so a workspace's .vscode/settings.json cannot turn it on; set it in your user settings. Not in a remote window."
+          },
+          "pi.browserAccess.power.origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "markdownDescription": "The origins a reverse proxy (Caddy) serves the Power access pages at, such as `https://10.8.0.4` or `https://pc.example:8443`: scheme, host, and a port only when it is not the scheme's default, with no path and no trailing `/`. Requires `#pi.browserAccess.power.enabled#`. The chat server answers a request whose Host is one of these, and a page that came that way may connect only from that origin. An entry that is not an origin is left out, and VS Code says which. One entry per host: an `http://` and an `https://` entry for the same host are not told apart. Empty: no proxy, only the direct address `http://127.0.0.1:<port>`. A change applies to the next request. The Caddyfile pi-studio writes for Caddy copies these and is written again after a change. Whoever can reach one of these origins and has a URL with a key can use the agent on this PC. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.power.portRange": {
+            "type": "string",
+            "default": "8101-8120",
+            "scope": "application",
+            "markdownDescription": "The ports the chat server of each VS Code window takes for Power access, as `<first>-<last>`: each from 1 to 65535, the first not above the last. Requires `#pi.browserAccess.power.enabled#`. Each window takes a free port in the range, the one it used last time first; when every port of the range is taken, its server does not start and VS Code says why. The range has as many ports as VS Code windows (VS Code and VSCodium together) that can serve a browser at once. A change applies the next time a server starts (a window reload, or turning `#pi.browserAccess.power.enabled#` off and on); a running server keeps its port. The Caddyfile pi-studio writes for Caddy copies the range and is written again after a change. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.power.unresponsiveTimeoutSeconds": {
+            "type": "integer",
+            "default": 600,
+            "minimum": 0,
+            "scope": "application",
+            "markdownDescription": "How many seconds the chat server keeps a Power access page that has stopped answering before it cuts the connection. Requires `#pi.browserAccess.power.enabled#`. The server pings each page every 30 seconds; a page that sends nothing back (no reply to a ping, no message) for longer than this is cut at the next check, so within 30 seconds after the time has passed. A phone whose screen is off stops answering, and a longer time lets its page keep the connection until you come back. While a page is silent, the chat's output for it waits in this PC's memory; the connection is cut regardless once 256 MiB is waiting. `0` never cuts a page for being silent: a page that is gone then stays connected until that limit is reached, the chat server stops, or the network closes the connection. `1` to `59` count as `60`. A change applies to open pages at the next check, with no restart. It does not apply to the separate web host. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.auditDir": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Where Restricted access writes its audit records. Empty: `web-host/audit/<workspace ID>/` in the agent directory (`~/.pi/agent`). Only the value in the workspace's settings is read: a value in your user settings is not used, so a setting of one project does not reach the others."
+          },
+          "pi.browserAccess.restricted.graceSeconds": {
+            "type": "integer",
+            "default": 120,
+            "minimum": 0,
+            "scope": "application",
+            "markdownDescription": "How many seconds a Restricted access session is kept, and a session's lock can be taken again, after its page disconnected. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "markdownDescription": "The origins a reverse proxy (Caddy) serves the Restricted access pages at, with the same form as `#pi.browserAccess.power.origins#`. Use a port of its own, not one of Power access: while the two share a port, pi-studio writes no Caddyfile and starts no chat server of Browser Access. The Caddyfile pi-studio writes for Caddy copies these and is written again after a change. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.portRange": {
+            "type": "string",
+            "default": "8201-8220",
+            "scope": "application",
+            "markdownDescription": "The ports of Restricted access, as `<first>-<last>` with the form of `#pi.browserAccess.power.portRange#`. The two ranges and the proxy's own ports must not overlap: while they do, pi-studio writes no Caddyfile and starts no chat server of Browser Access. The Caddyfile pi-studio writes for Caddy copies the range. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.reauthSeconds": {
+            "type": "integer",
+            "default": 900,
+            "minimum": 60,
+            "scope": "application",
+            "markdownDescription": "How many seconds pass before a member's page has to be authenticated again in Restricted access. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.scratchDir": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "markdownDescription": "The root of the scratch directories of Restricted access sessions, the one place a member's agent can write. Empty: `pi-studio-web/shared/scratch` in the agent directory (`~/.pi/agent`). Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          },
+          "pi.browserAccess.restricted.shareVsCodeHistory": {
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "Whether Restricted access lets members see all of the VS Code chat history of this workspace. Only the value in the workspace's settings is read: a value in your user settings is not used, so a setting of one project does not reach the others."
+          },
+          "pi.browserAccess.restricted.writablePaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "application",
+            "markdownDescription": "Paths a Restricted access agent may write in addition to its scratch directory. A relative path is resolved from each workspace's folder. It is not set per workspace, so a project's own settings cannot widen what members can write. Shared by every VS Code profile and read only from user settings, so a workspace's .vscode/settings.json cannot change it."
+          }
+        }
+      },
+      {
+        "title": "Pi Coding Agent — Experimental Features",
+        "properties": {
+          "pi.experimental.stripAvailableTools": {
+            "type": "boolean",
+            "default": false,
+            "description": "Strip the '<tools>' section from the system prompt to compare LLM behaviour with vs without it. The API tools[] field is unaffected; only the descriptive block in the prompt is removed."
+          },
+          "pi.experimental.systemPromptEditor": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the system prompt editor panel in the chat view. When enabled, a collapsible textarea appears above the message area to edit the system prompt per session. This overrides the base system prompt — use with caution."
+          },
+          "pi.experimental.modelsDevImport": {
+            "type": "boolean",
+            "default": false,
+            "scope": "machine",
+            "markdownDescription": "Let the `/providers` panel import provider definitions from the models.dev catalog into `~/.pi/agent/models.json`, and update or remove them there. When on, the panel has an **Import from models.dev** button; the models.dev catalog is fetched from this PC only when you open the import list or update an imported provider, and nothing is written until you confirm what will be written and where requests would be sent. Imported providers are named `models.dev/<upstream id>`; an update replaces the whole entry (your `apiKey` is kept). No API key is written on import: add one with `/auth`. Turning it off hides the import UI and keeps the imported entries as ordinary provider rows. Machine-only so a workspace's .vscode/settings.json cannot turn it on; set it in your user settings."
+          },
+          "pi.experimental.modelsDevImportExclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "healthcare",
+              "cyber",
+              "audio"
+            ],
+            "scope": "machine",
+            "markdownDescription": "Model ids that **Add models to openai-codex…** in the `/providers` import list does not offer. Each entry is matched as a case-insensitive part of the model id (no wildcards); an empty list excludes nothing. Used only when `pi.experimental.modelsDevImport` is on, and only to hide candidates: models already in `models.json` are not touched. Machine-only, like `pi.experimental.modelsDevImport`."
+          }
+        }
+      }
+    ],
+    "icons": {
+      "pi-logo": {
+        "description": "Pi logo icon",
+        "default": {
+          "fontPath": "assets/fonts/pi-icons.woff2",
+          "fontCharacter": "\\F101"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "pi-studio.open",
+        "title": "Pi: Open",
+        "icon": {
+          "light": "assets/logo-light.svg",
+          "dark": "assets/logo.svg"
+        }
+      },
+      {
+        "command": "pi-studio.moveChatToEditor",
+        "title": "Pi: Open Chat in Editor Area",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "pi-studio.newSession",
+        "title": "Pi: New Session"
+      },
+      {
+        "command": "pi-studio.newSessionInEditor",
+        "title": "Pi: New Session in Editor Area"
+      },
+      {
+        "command": "pi-studio.compact",
+        "title": "Pi: Compact Session"
+      },
+      {
+        "command": "pi-studio.exportHtml",
+        "title": "Pi: Export Session to HTML"
+      },
+      {
+        "command": "pi-studio.selectModel",
+        "title": "Pi: Select Model"
+      },
+      {
+        "command": "pi-studio.copyLastMessage",
+        "title": "Pi: Copy Last Message"
+      },
+      {
+        "command": "pi-studio.fork",
+        "title": "Pi: Fork From Latest Message"
+      },
+      {
+        "command": "pi-studio.importSession",
+        "title": "Pi: Import Session from JSONL"
+      },
+      {
+        "command": "pi-studio.sessionStats",
+        "title": "Pi: Session Info"
+      },
+      {
+        "command": "pi-studio.runCommand",
+        "title": "Pi: Run Command"
+      },
+      {
+        "command": "pi-studio.resumeSession",
+        "title": "Pi: Resume Session"
+      },
+      {
+        "command": "pi-studio.sendSelection",
+        "title": "Pi: Send Selection"
+      },
+      {
+        "command": "pi-studio.addFile",
+        "title": "Pi: Add File"
+      },
+      {
+        "command": "pi-studio.addCurrentFile",
+        "title": "Pi: Add Current File",
+        "icon": {
+          "light": "assets/logo-light.svg",
+          "dark": "assets/logo.svg"
+        }
+      },
+      {
+        "command": "pi-studio.sendDiagnostics",
+        "title": "Pi: Fix Diagnostics"
+      },
+      {
+        "command": "pi-studio.composeInEditor",
+        "title": "Pi: Compose in Editor"
+      },
+      {
+        "command": "pi-studio.useEditorContentAsPrompt",
+        "title": "Pi: Use Editor Content as Prompt"
+      },
+      {
+        "command": "pi-studio.extensionShortcuts",
+        "title": "Pi: Extension Shortcuts"
+      },
+      {
+        "command": "pi-studio.showHotkeys",
+        "title": "Pi: Show Hotkeys"
+      },
+      {
+        "command": "pi-studio.nameSession",
+        "title": "Pi: Name Session"
+      },
+      {
+        "command": "pi-studio.reloadSession",
+        "title": "Pi: Reload Extensions & Settings"
+      },
+      {
+        "command": "pi-studio.switchPrimaryRoot",
+        "title": "Pi: Switch Primary Root"
+      },
+      {
+        "command": "pi-studio.bindChatToWorktree",
+        "title": "Pi: Bind Chat to Worktree…"
+      },
+      {
+        "command": "pi-studio.debugInfo",
+        "title": "Pi: Debug Info"
+      },
+      {
+        "command": "pi-studio.openChatInBrowser",
+        "title": "Pi: Browser Access: Open This Chat in Browser"
+      },
+      {
+        "command": "pi-studio.stopBrowserChat",
+        "title": "Pi: Browser Access: Stop Power Access in This Window"
+      },
+      {
+        "command": "pi-studio.copyPowerAccessUrl",
+        "title": "Pi: Browser Access: Copy Power Access URL"
+      },
+      {
+        "command": "pi-studio.createCaddyfile",
+        "title": "Pi: Browser Access: Create Caddyfile"
+      },
+      {
+        "command": "pi-studio.revealCaddyRootCertificate",
+        "title": "Pi: Browser Access: Reveal Caddy Root Certificate"
+      },
+      {
+        "command": "pi-studio.resetPowerAccess",
+        "title": "Pi: Browser Access: Reset Power Access"
+      },
+      {
+        "command": "pi-studio.startRestrictedAccess",
+        "title": "Pi: Browser Access: Start Restricted Access"
+      },
+      {
+        "command": "pi-studio.stopRestrictedAccess",
+        "title": "Pi: Browser Access: Stop Restricted Access"
+      },
+      {
+        "command": "pi-studio.restartRestrictedAccess",
+        "title": "Pi: Browser Access: Restart Restricted Access"
+      },
+      {
+        "command": "pi-studio.copyRestrictedAccessUrl",
+        "title": "Pi: Browser Access: Copy Restricted Access URL"
+      },
+      {
+        "command": "pi-studio.showBrowserAccessStatus",
+        "title": "Pi: Browser Access: Show Status"
+      },
+      {
+        "command": "pi-studio.renewFrontSecret",
+        "title": "Pi: Browser Access: Renew Front Secret"
+      },
+      {
+        "command": "pi-studio.tree",
+        "title": "Pi: Session Tree"
+      },
+      {
+        "command": "pi-studio.trustWorkspace",
+        "title": "Pi: Trust Workspace"
+      },
+      {
+        "command": "pi-studio.reviewAccessRules",
+        "title": "Pi: Review Access Rules"
+      },
+      {
+        "command": "pi-studio.setup",
+        "title": "Pi: Setup"
+      },
+      {
+        "command": "pi-studio.sessionDashboard",
+        "title": "Pi: Session Dashboard",
+        "icon": "$(list-unordered)"
+      },
+      {
+        "command": "pi-studio.openKanban",
+        "title": "Pi: Open Kanban Board"
+      },
+      {
+        "command": "pi-studio.overlayArrowDown",
+        "title": "Pi: Overlay Arrow Down"
+      },
+      {
+        "command": "pi-studio.overlayArrowUp",
+        "title": "Pi: Overlay Arrow Up"
+      },
+      {
+        "command": "pi-studio.overlayAccept",
+        "title": "Pi: Overlay Accept"
+      },
+      {
+        "command": "pi-studio.overlayDismiss",
+        "title": "Pi: Overlay Dismiss"
+      },
+      {
+        "command": "pi.roleMode.pickRole",
+        "title": "Pi: Pick Role (role-mode)"
+      },
+      {
+        "command": "pi.selectShellReviewModel",
+        "title": "Pi: Select Shell Review Model"
+      },
+      {
+        "command": "pi.selectDefaultModel",
+        "title": "Pi: Select Default Model"
+      },
+      {
+        "command": "pi.selectRouterModel",
+        "title": "Pi: Select Router Model"
+      },
+      {
+        "command": "pi-studio.manageTools",
+        "title": "Pi: Manage Tools"
+      },
+      {
+        "command": "pi-studio.openSettings",
+        "title": "Pi: Open Settings"
+      },
+      {
+        "command": "pi-studio.packages.list",
+        "title": "Pi: List Packages"
+      },
+      {
+        "command": "pi-studio.packages.install",
+        "title": "Pi: Install Package"
+      },
+      {
+        "command": "pi-studio.packages.remove",
+        "title": "Pi: Remove Package"
+      },
+      {
+        "command": "pi-studio.packages.update",
+        "title": "Pi: Update Packages"
+      },
+      {
+        "command": "pi.selectChildSessionModel",
+        "title": "Pi: Select Child Session Model"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pi",
+          "title": "Pi",
+          "icon": "assets/logo.svg"
+        }
+      ]
+    },
+    "views": {
+      "pi": [
+        {
+          "type": "webview",
+          "id": "pi-studio.chatPanel",
+          "name": "Chat",
+          "visibility": "visible"
+        }
+      ]
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "pi.selectChildSessionModel",
+          "when": "false"
+        },
+        {
+          "command": "pi-studio.openChatInBrowser",
+          "when": "pi-studio.browserAccess.powerEnabled && !remoteName"
+        },
+        {
+          "command": "pi-studio.stopBrowserChat",
+          "when": "pi-studio.browserAccess.powerEnabled && !remoteName"
+        },
+        {
+          "command": "pi-studio.copyPowerAccessUrl",
+          "when": "pi-studio.browserAccess.powerEnabled && !remoteName"
+        },
+        {
+          "command": "pi-studio.createCaddyfile",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.revealCaddyRootCertificate",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.resetPowerAccess",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.startRestrictedAccess",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.stopRestrictedAccess",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.restartRestrictedAccess",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.copyRestrictedAccessUrl",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.renewFrontSecret",
+          "when": "!remoteName"
+        },
+        {
+          "command": "pi-studio.openKanban",
+          "when": "config.pi.taskflow.enabled && config.pi.taskflow.kanban.enabled"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "pi-studio.open",
+          "when": "!pi-studio.chatEditorActive",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "pi-studio.sendSelection",
+          "group": "pi",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "pi-studio.addCurrentFile",
+          "group": "pi"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "pi-studio.addCurrentFile",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "pi-studio.open",
+        "key": "ctrl+alt+3"
+      },
+      {
+        "command": "pi-studio.sendSelection",
+        "key": "ctrl+alt+l",
+        "when": "editorHasSelection"
+      },
+      {
+        "command": "pi-studio.overlayArrowDown",
+        "key": "down",
+        "when": "(focusedView == 'pi-studio.chatPanel' || pi-studio.chatEditorActive) && pi-studio.overlayActive"
+      },
+      {
+        "command": "pi-studio.overlayArrowUp",
+        "key": "up",
+        "when": "(focusedView == 'pi-studio.chatPanel' || pi-studio.chatEditorActive) && pi-studio.overlayActive"
+      },
+      {
+        "command": "pi-studio.overlayAccept",
+        "key": "enter",
+        "when": "(focusedView == 'pi-studio.chatPanel' || pi-studio.chatEditorActive) && pi-studio.overlayActive"
+      },
+      {
+        "command": "pi-studio.overlayAccept",
+        "key": "tab",
+        "when": "(focusedView == 'pi-studio.chatPanel' || pi-studio.chatEditorActive) && pi-studio.overlayActive"
+      },
+      {
+        "command": "pi-studio.overlayDismiss",
+        "key": "escape",
+        "when": "(focusedView == 'pi-studio.chatPanel' || pi-studio.chatEditorActive) && pi-studio.overlayActive"
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": [
+          ".pi/agent/settings.json",
+          ".pi/settings.json"
+        ],
+        "url": "./dist/schemas/settings.schema.json"
+      },
+      {
+        "fileMatch": ".pi/agent/models.json",
+        "url": "./dist/schemas/models.schema.json"
+      },
+      {
+        "fileMatch": ".pi/agent/keybindings.json",
+        "url": "./dist/schemas/keybindings.schema.json"
+      },
+      {
+        "fileMatch": [
+          ".pi/agent/themes/*.json",
+          ".pi/themes/*.json"
+        ],
+        "url": "./dist/schemas/theme.schema.json"
+      },
+      {
+        "fileMatch": [
+          ".pi/agent/mcp.json",
+          ".pi/mcp.json"
+        ],
+        "url": "./dist/schemas/mcp.schema.json"
+      }
+    ],
+    "yamlValidation": [
+      {
+        "fileMatch": ".pi/access-rules.yaml",
+        "url": "./assets/schemas/access-rules.schema.json"
+      }
+    ]
+  },
+  "activationEvents": [
+    "onUri",
+    "onWebviewPanel:pi-studio.chatPanelEditor",
+    "onStartupFinished"
+  ],
+  "icon": "assets/icon.png",
+  "engines": {
+    "vscode": "^1.105.0",
+    "node": ">=22.19.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "pi-studio runs an agent that can execute shell commands and load extensions and MCP servers, so it does not run in Restricted Mode. Trust the folder in VS Code to use it."
+    }
+  },
+  "packageManager": "pnpm@10.32.1",
+  "pnpm": {
+    "patchedDependencies": {
+      "@mariozechner/mini-lit@0.2.1": "patches/@mariozechner__mini-lit@0.2.1.patch"
+    }
+  }
+}
