@@ -578,6 +578,15 @@ describe("the first session at startup", () => {
 });
 
 describe("closing every session waits for the credential writes in progress", () => {
+  const registryKey = Symbol.for("@gigamori/pi-child-session-core:retired-services:v1");
+
+  beforeEach(() => {
+    delete (globalThis as any)[registryKey];
+    return () => {
+      delete (globalThis as any)[registryKey];
+    };
+  });
+
   function makeClosableSession(sessionId: string, shutdown?: () => Promise<void>): any {
     return {
       sessionId,
@@ -781,16 +790,40 @@ describe("closing every session waits for the credential writes in progress", ()
     expect(heldRuntime.dispose).not.toHaveBeenCalled();
   });
 
-  describe("for the child services of the extensions", () => {
-    const registryKey = Symbol.for("@gigamori/pi-child-session-core:retired-services:v1");
-
-    beforeEach(() => {
-      delete (globalThis as any)[registryKey];
-      return () => {
-        delete (globalThis as any)[registryKey];
-      };
+  it("disposes a bundle whose lease was released after it left the cache, and waits for that write", async () => {
+    const { provider } = await openTwoSessions();
+    let release!: () => void;
+    const write = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const leasedRuntime = { dispose: vi.fn(() => write), settleCredentialWrites: vi.fn() };
+    const leasedBundle = { modelRuntime: leasedRuntime };
+    const marks = ((globalThis as any)[
+      Symbol.for("@gigamori/pi-child-session-core:services-leases")
+    ] ??= new WeakSet<object>()) as WeakSet<object>;
+    marks.add(leasedBundle);
+    provider.subagentServicesCache.set("child", leasedBundle);
+    provider.subagentServicesCache.clear();
+    expect(
+      leasedRuntime.dispose,
+      "a leased bundle is not disposed while its lease is held",
+    ).not.toHaveBeenCalled();
+    marks.delete(leasedBundle);
+    let closed = false;
+    const closing = provider.closeAllSessions().then(() => {
+      closed = true;
     });
 
+    await vi.waitFor(() => expect(leasedRuntime.dispose).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(closed, "the close waits for the write of the runtime it disposed").toBe(false);
+    release();
+    await closing;
+
+    expect(leasedRuntime.settleCredentialWrites).not.toHaveBeenCalled();
+  });
+
+  describe("for the child services of the extensions", () => {
     it("waits for the runtime of a bundle in an extension's cache, before the sessions' closes finish", async () => {
       let finishShutdown!: () => void;
       const shutdownHandler = new Promise<void>((resolve) => {

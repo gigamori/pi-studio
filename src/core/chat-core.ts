@@ -38,6 +38,7 @@ import {
 import {
   buildInheritedExtensionEntries,
   type ChildRunManager,
+  ChildServicesCache,
   childServicesCredentialWaits,
   createChildRunManager,
   DelegationContract,
@@ -231,7 +232,6 @@ import {
   type BuiltinCommandLabel,
   type ClassifiedCommandLabel,
 } from "./command-policy.ts";
-import { SubagentServicesCache } from "./subagent-services-cache.ts";
 import type { CoreSurface, MementoLike } from "./transport.ts";
 import {
   currentOrigin,
@@ -3867,11 +3867,13 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
    * The child-services cache every subagent tool instance gets. An open session keeps the
    * instance it was created with across a /reload, so a cache per instance would hand its
    * children the bundles (and settings) built before the reload. `buildSubagentTool` empties
-   * this one instead, as the pi CLI clears its cache on `session_start`. A bundle that leaves it is
-   * kept as retired, so the window's shutdown still waits for its runtime's credential writes
-   * (`SubagentServicesCache`).
+   * this one instead, as the pi CLI clears its cache on `session_start`, and never closes it. A
+   * bundle that leaves it is retired in child-session-core's registry, so the window's shutdown
+   * (`closeAllSessions`, through `childServicesCredentialWaits`) and the extensions' `quit`
+   * drain still wait for its runtime's credential writes. A bundle is taken from this cache with
+   * `lease: true`, which the subagent tool passes.
    */
-  private readonly subagentServicesCache = new SubagentServicesCache();
+  private readonly subagentServicesCache = new ChildServicesCache();
 
   /**
    * Third-party extensions the main session loads (settings `packages`, top-level
@@ -5723,16 +5725,14 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
    * is awaited) have settled. A creation still running after the wait is closed when it finishes,
    * without being waited for. Alongside the closes, from its start, waits at most
    * `credentialWriteWaitMs` for the credential writes already in progress on each runtime the
-   * sessions use (the main sessions' and those of the subagent children's bundles still in
-   * `subagentServicesCache`, and of the ones that left it while a child held them), once per
-   * runtime, and for the writes of the retired child runtimes that were disposed
-   * (`SubagentServicesCache.retiredWaits`): an OAuth refresh may already have spent the
-   * single-use refresh token, so stopping before the new one is saved would lose the login. The
-   * same wait covers the child services of the extensions (btw, skill-fork, taskflow, subagent):
-   * the runtimes of the bundles in their caches and of the ones that left while a child held them,
-   * and the writes of the ones disposed (`childServicesCredentialWaits`), so it does not depend on
-   * the order in which the extensions' own shutdown handlers run. Settles once the closes and that
-   * wait have both settled.
+   * sessions use, once per runtime: the main sessions' runtimes, and what
+   * `childServicesCredentialWaits` returns. That is the runtimes of the bundles in the open child
+   * services caches (`subagentServicesCache` and the extensions' caches: btw, skill-fork,
+   * taskflow, subagent) and of the ones that left while a child held them, and the writes of the
+   * ones disposed, except the ones an extension's `quit` drain already gave up on. An OAuth
+   * refresh may already have spent the single-use refresh token, so stopping before the new one is
+   * saved would lose the login. It does not depend on the order in which the extensions' own
+   * shutdown handlers run. Settles once the closes and that wait have both settled.
    */
   async closeAllSessions(): Promise<void> {
     this.closingAllSessions = true;
@@ -5746,17 +5746,13 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
       if (runtime) runtimes.add(runtime);
     }
     if (this.modelRuntime) runtimes.add(this.modelRuntime);
-    for (const services of this.subagentServicesCache.values()) runtimes.add(services.modelRuntime);
-    const retired = this.subagentServicesCache.retiredWaits();
-    for (const runtime of retired.runtimes) runtimes.add(runtime);
-    const extensionChildren = childServicesCredentialWaits();
-    for (const runtime of extensionChildren.runtimes) runtimes.add(runtime);
+    const childServices = childServicesCredentialWaits();
+    for (const runtime of childServices.runtimes) runtimes.add(runtime);
     let credentialTimer: ReturnType<typeof setTimeout> | undefined;
     const credentialWrites = Promise.race([
       Promise.allSettled([
         ...[...runtimes].map(async (runtime) => runtime.settleCredentialWrites()),
-        ...retired.writes,
-        ...extensionChildren.writes,
+        ...childServices.writes,
       ]),
       new Promise<void>((resolve) => {
         credentialTimer = setTimeout(resolve, this.credentialWriteWaitMs);

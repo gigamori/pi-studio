@@ -1,3 +1,4 @@
+import { ChildServicesCache } from "@gigamori/pi-child-session-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let trusted = false;
@@ -221,7 +222,7 @@ describe("buildSubagentTool catalogEnv wiring (S1/decision3/decision4)", () => {
     expect(subagentToolCalls).toHaveLength(1);
     const call = subagentToolCalls[0]!;
     expect(call.depth).toBe(0);
-    expect(call.servicesCache).toBeInstanceOf(Map);
+    expect(call.servicesCache).toBeInstanceOf(ChildServicesCache);
     expect(call.options.agentScope).toBe("both");
 
     call.servicesCache.set("bundle of the previous build", {

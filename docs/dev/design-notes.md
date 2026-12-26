@@ -6728,6 +6728,45 @@ btw・skill-fork・taskflow と pi CLI の subagent は、子の services（`Mod
 - 確かめたこと: (1) happy-dom の 20 テスト（`webview-entry.attachment-late-files.test.ts`。ドロップ・選択・貼り付け、タブ順・host 順、ウィンドウの中で終わる読み込み、ウィンドウの中で始まる操作、再生成の免除、再生成の後の別セッションからの切替）と、ChatCore の 2 テスト（再生成の後の別 session からの切替は owner change、背景のタブの再生成はその面で regenerate）。修正前は 14 件が、欠陥の assertion（B にファイルが入る、処理中の表示が残る、通知が無い）で落ち、締めの対照 6 件は通った。(2) 修正した VSIX を隔離 VSCodium で自己実行（`checks/attachment-late-files-fix-e2e.driver.mjs`）: コントロールでタイルが出る、ドロップの直後に + を押すと B はタイル 0・attachments 0、通知が出てファイル名を含まない、A を実のクリックで表示しても 0 件。2b（B で文字を打つ）でも、B の送信ボタンは無効にならない。変更前の VSIX では同じドライバが B のタイルの箇所で落ちる。
 - 確かめていないこと: 貼り付けとファイル選択の実機（ユニットテストのみ）、再生成、host の順序の経路、editor を表示する面、Power access と Restricted access のページ、OS のドラッグ。
 
+## pi-studio の subagent の services cache を `ChildServicesCache` に寄せた（2026-12-26）
+
+今の形は [child-sessions.md](child-sessions.md) の「per-turn コスト」と [architecture.md](architecture.md) の「window の reload と終了（A6）」。
+
+### 問題
+
+直前の節で、pi-studio の `SubagentServicesCache` は寄せなかった。cache から外れた子の bundle を退役させて待つ同じ規則の実装が 2 つあり、すでに違いがあった（見切り、settle の共有、lease の確認、`dispose()` の包み方）。
+
+### 採用
+
+- child-session-core の今の API のまま、`SubagentServicesCache` を `ChildServicesCache` に置き換えた。`core/subagent-services-cache.ts` とその test は消した。field の名前 `subagentServicesCache` は変えない。
+- cache は `close()` を呼ばない。ChatCore は process の終わりまで生きるので、pi-studio の subagent の cache の bundle は、`buildSubagentTool` の `clear()` か process の終わりまで登録簿の `live` にある。
+- `closeAllSessions` は、子の待ちを `childServicesCredentialWaits()` だけから集める。
+- 受け入れた違い（ソースから導いた。時間の差は、下の「確かめたこと」の一時的な probe で、fake timer を使って確かめた）:
+  - `closeAllSessions` は、先に拡張の `quit` の drain が見切った promise と、最後の settle の promise が見切られた lease 中の退役 bundle の runtime を待たない。起きるのは、拡張（btw・skill-fork・taskflow。既定で無効）のどれかが有効で、その書き込みが 2 秒を超えて settle しないときだけ。
+  - 拡張の handler が reason `quit` で行う drain（タブを閉じる時と window close）が、pi-studio の subagent の退役 bundle の書き込みと lease 中の runtime の settle も待つ。起きるのは、拡張のどれかが有効で、退役 bundle の書き込みが進行中のとき（2 秒に満たなくても起きる）。待ちは promise ごとで、待ちごとに最大 2 秒。見切った promise は後の待ちが待たない。shutdown の途中の sweep が新しく `dispose()` した promise は、後の drain が改めて待つ。window close の `disposeAll` はその分延びうる。外側の上限は extension host の 5 秒（VSCodium 1.140 の `extensionHostProcess.js` の `terminate` は、activate 済みの全拡張の `deactivate()` を 5000 ms と競わせてから exit する）。
+  - sweep が登録簿の全体に効くので、拡張の cache の操作でも pi-studio の subagent の bundle が（lease が外れていれば）`dispose()` され、その逆も起きる。時間の条件は無く、lease の外れた退役 bundle があるときに、`dispose()` の時機が早まる。
+  - `dispose()` が throw か reject したときの warn の接頭辞が `[pi-studio]` から `[child-session]` に変わる。拡張が無効でも変わる（pi-studio の cache の `clear()` も退役を通るため）。読むコードは無い。
+- 採らなかった案: 寄せない（実装が 2 つ残り、違いが広がる）。見切った promise も `childServicesCredentialWaits()` が返す（child-session-core の API の変更で、拡張の drain の見切りの意味が変わる）。
+- test: lease が外れた退役 bundle を `closeAllSessions` が `dispose()` に移して待つことを pi-studio の test に置いた。同じ保証の core の test は無かったため。消した test にあって core の test に無かった 3 点（同じ bundle を同じ key に `set` し直しても退役させないこと、開いた cache での `delete` の戻り値、`dispose()` が throw・reject したときの warn の回数と、reject した書き込みが `writes` から消えること）は、pi-extensions の child-session-core の test に足した（`070c1cc`）。subagent に渡る cache が `ChildServicesCache` であることは `agent-scope` の test で確かめる。見切った promise を `closeAllSessions` が待たないことの test は足さない（core の規則そのものの副作用で、core の test が見ている）。
+
+### 確かめたこと
+
+- 実装の前に強めた `agent-scope` の test だけを流すと、`ChildServicesCache` の instance の assertion で落ち、同じファイルの残りは通った。
+- `closeAllSessions` から `childServicesCredentialWaits()` の呼び出しと、その `runtimes` の loop と `writes` の展開を外すと、`chat-panel-provider-builtin-extensions.test.ts` の 8 本（subagent の cache の 4 本、新しい 1 本、拡張の 3 本）が assertion で落ち、ほかの 29 本は通った。
+- lint（`check-web-graph` は 26 seeds）・typecheck・vitest（`--maxWorkers=6` で 441 files、14032 passed、7 skipped）は通った。既定の並列の幅では、real git を使う checkpoint の test が 5 秒の上限で時間切れになることがある。変更前の main でも同じ一群が落ちたので、この変更によるものではない。build のあと、web-host の build・test（654 passed）・smoke（63 of 63）も通った。
+- 実 VSIX を隔離した VSCodium に入れ、faux provider の model に `subagent` を呼ばせて、子の実行 → `/reload` → 子の実行 → 2 つ目のタブで子の実行 → 1 つ目のタブを閉じる → window を閉じる、を流した。変更前（main の `ebc055f`）と変更後の VSIX で、拡張（btw・skill-fork・taskflow）が無効の設定と有効の設定の 2 通り、計 4 回、どれも 13 of 13 pass。子の model の要求は毎回 3 回で、workbench の console の error・warning と extension host の log に、変更前後で違いは無く、`dispose`・`ChildServicesCache`・`lease`・`[child-session]` に関わる行は無かった。
+- main を取り込んだ後（`37895ca`）、lint・typecheck・vitest（`--maxWorkers=6` で 442 files、14054 passed、7 skipped）・build・web-host の build・test（654 passed）・smoke（63 of 63）が通った。
+- core に足した 3 本の test は、それぞれが守る規則を child-session-core のソースで一時的に壊すと落ちた（同じ key の判定を外す、`delete` が常に true を返す、reject した書き込みを `writes` に残す、reject の warn を外す）。
+- deactivate: VSCodium 1.140 の extension host は、window を閉じると「Extension host terminating」を log に出し、activate 済みの全拡張の `deactivate()` の promise（reject は log に出して undefined にする）を 5000 ms と競わせてから「exiting with code」を出す（`extensionHostProcess.js` の `terminate`・`_deactivateAll`・`_deactivate`）。上の faux の自己実行の 5 回（観測器を直す前の 1 回を含む）と下の実モデルの 1 回で、pi-studio は activate 済みで、2 行の間は 31〜46 ms、error の行は無かった。上限の前に、pi-studio の `deactivate()` は settle した。
+- 2 秒を超える書き込み: 一時的な vitest の probe（commit していない）で、pi-studio の subagent の cache から `clear()` で退役させた bundle の `dispose()` の書き込みを fake timer で長くし、拡張の handler の代わりに、child-session-core の `retireChildServicesOnShutdown` に渡した handler を各セッションの `session_shutdown` で呼んだ（セッションごとに別の cache）。2 つのセッションの window close で、3000 ms の書き込みのとき、拡張が無効なら `disposeAll` は 1 ms、有効なら 2000 ms で終わった（2 つの drain は並行で、延びは drain 1 回分）。`closeAllSessions` はどちらも 2000 ms（`credentialWriteWaitMs` の上限）で、上限を 10000 ms にすると 3000 ms（書き込みの settle）で終わった。500 ms の書き込みでは `disposeAll` も 500 ms。先にタブを閉じた時の drain が 2000 ms で見切った 5000 ms の書き込みは、そのあとの window close が待たず、1 ms で終わった（その drain が無いと 2000 ms）。タブを閉じる時の handler は、500 ms の書き込みで 500 ms、3000 ms の書き込みで 2000 ms で終わった。
+- 実モデル: `37895ca` の VSIX を隔離した VSCodium に入れ、親は faux provider のまま、子は `model: gpt-6.1-terra` を宣言した user agent で走らせた（隔離した agent dir の認証は openai-codex だけ。access token の期限が十分先で、写しの期限は実行の前後で同じだった）。拡張（btw・skill-fork・taskflow）を有効にして、子 → `/reload` → 子 → 2 つ目のタブで子 → 1 つ目のタブを閉じる → window を閉じる、を流し、14 of 14 pass。3 回の子は、どれも子の transcript で provider `openai-codex`・model `gpt-6.1-terra` の 1 回の応答（`hi`、stopReason `stop`）で、`operation: "wait"` の結果は `completed` だった。workbench の console と extension host の log に、`dispose`・`ChildServicesCache`・`lease`・`[child-session]` に関わる error の行は無かった。
+
+### 残るもの
+
+- 実際の OAuth refresh の保存が待ちに入ることは、GUI では観測していない。実モデルの実行の間に refresh は起きなかった。
+- 2 秒を超える書き込みの時間の差は、mock のセッションと fake timer の probe で見ただけで、実際の拡張の module と実 VSIX では観測していない。変更前の実装でも流していない。
+- 拡張の `shutdownChildServices` を使う第三者の pi package を load したときの、違いが起きる機会は見ていない。
+
 ## 関連ドキュメント
 
 - [known-issues.md](known-issues.md) — 現在も未解決の問題・制約
