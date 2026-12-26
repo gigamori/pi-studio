@@ -12,7 +12,7 @@ overrides:
 
 patchedDependencies:
   '@mariozechner/mini-lit@0.2.1':
-    hash: d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762
+    hash: 07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba
     path: patches/@mariozechner__mini-lit@0.2.1.patch
 
 importers:
@@ -20,71 +20,71 @@ importers:
   .:
     dependencies:
       '@earendil-works/pi-agent-core':
-        specifier: 1.10.0
-        version: 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+        specifier: 1.11.0
+        version: 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
       '@earendil-works/pi-ai':
-        specifier: 1.10.0
-        version: 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+        specifier: 1.11.0
+        version: 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
       '@earendil-works/pi-coding-agent':
-        specifier: 1.10.0
-        version: 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+        specifier: 1.11.0
+        version: 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       '@earendil-works/pi-mcp':
-        specifier: 1.10.0
-        version: 1.10.0
+        specifier: 1.11.0
+        version: 1.11.0
       '@earendil-works/pi-tui':
-        specifier: 1.10.0
-        version: 1.10.0
+        specifier: 1.11.0
+        version: 1.11.0
       '@gigamori/pi-btw':
         specifier: 0.1.1
-        version: 0.1.1(9c406a98d606e66458512c010a59c4dd)
+        version: 0.1.1(b6ba849d613ad7846e53b0d563c60d55)
       '@gigamori/pi-child-session-core':
-        specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        specifier: 0.1.2
+        version: 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-claude-agent-sdk':
-        specifier: 0.1.3
-        version: 0.1.3(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(typebox@1.3.27)
+        specifier: 0.1.4
+        version: 0.1.4(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-decision-models':
-        specifier: 0.1.0
-        version: 0.1.0(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+        specifier: 0.1.2
+        version: 0.1.2(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-llm-wiki':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+        version: 0.1.1(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-model-prompts':
-        specifier: 0.1.0
-        version: 0.1.0(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        specifier: 0.1.1
+        version: 0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-remove':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        version: 0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-role-mode':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        version: 0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-shell-timeout':
-        specifier: 0.1.0
-        version: 0.1.0(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
-      '@gigamori/pi-skill-fork':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        version: 0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@gigamori/pi-skill-fork':
+        specifier: 0.1.2
+        version: 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-subagent':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+        version: 0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-taskflow':
-        specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+        specifier: 0.1.2
+        version: 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-todolist':
-        specifier: 0.1.0
-        version: 0.1.0(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
-      '@gigamori/pi-tool-loop-guard':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+        version: 0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+      '@gigamori/pi-tool-loop-guard':
+        specifier: 0.1.2
+        version: 0.1.2(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       '@gigamori/pi-tools-yaml-dispatcher':
         specifier: 0.1.1
-        version: 0.1.1(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
+        version: 0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)
       '@gigamori/pi-web-ui':
         specifier: file:../pi-web-ui
-        version: file:../pi-web-ui(@mariozechner/mini-lit@0.2.1(patch_hash=d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762)(lit@3.3.2)(tailwindcss@4.2.2))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(lit@3.3.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+        version: file:../pi-web-ui(@mariozechner/mini-lit@0.2.1(patch_hash=07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba)(lit@3.3.2)(tailwindcss@4.2.2))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(lit@3.3.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
       '@mariozechner/mini-lit':
         specifier: ^0.2.0
-        version: 0.2.1(patch_hash=d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762)(lit@3.3.2)(tailwindcss@4.2.2)
+        version: 0.2.1(patch_hash=07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba)(lit@3.3.2)(tailwindcss@4.2.2)
       '@sinclair/typebox':
         specifier: ^0.34.41
         version: 0.34.49
@@ -152,52 +152,52 @@ importers:
 
 packages:
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.354':
-    resolution: {integrity: sha512-wk7N+gGWy1ffNljaoHDk6VVg+xypvHz9mzkL7xy23hv6Ihs3cGQOpxGV4Gy0lwUqhKaMtLRrIuTC6QtNHhVkCg==}
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.358':
+    resolution: {integrity: sha512-JotRkabD+AyB/ZzADR04TVPAj03CNllYsBbtYiGaPXOHEsY2w/3PVGeeuIaTu14/FPSUwk/ZnqMleAxKaotJ7Q==}
     cpu: [arm64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.354':
-    resolution: {integrity: sha512-AnSG2VDpYaln3RvUsIUnSxd1iyqhGTw5qqrjRWZE+6Dr4crwUN1kWs257Ms3q18Rm5CZPUsLsvMiV/YdOaQROw==}
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.358':
+    resolution: {integrity: sha512-JL6Bu3evsZkuwRsW8B7wLTwZ9Qr2jFcdIqNeT1SDavEIc2Da03N8h9FXgo9Z4igahTg5P90REJ1jjCYbCE5Hew==}
     cpu: [x64]
     os: [darwin]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.354':
-    resolution: {integrity: sha512-y8TI9C+SwNGHyRB3Qu5zl7ZYVywEI2MvZ5vIMU9Z10ouHe1myv53xULm6S0Gx2nBL45uDm2HnSJnuFllOf7Bfw==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.358':
+    resolution: {integrity: sha512-XuB+eR3DJ521nu+QRzWJ1QRys+TAw2GSUJdiWSBTj5ZuaVGKieMKGkIY3GANNMZkXC/LVyRG4Evib7SZ7KeZ0w==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.354':
-    resolution: {integrity: sha512-Jf20shB1/oHkBsJxtcLTNuQuHt70Fs6qiOXZNt7AaEII2V6Yiws4s2ImpP6BeuAqSi6AGtMcVbdfAwKps3qjhQ==}
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.358':
+    resolution: {integrity: sha512-QsDHgSqk7X3BJf5Vuk3qsPPb1LrvL2U3efaSw3fhiFeIB+XZLW+UbVLf3Yn1NiYLw9IAKuDnAtAKi0VjtBqb/g==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.354':
-    resolution: {integrity: sha512-v/H/kO83tvpiTSFxfboDSGDXUmZWmVANSrurmtl6htG/sgZb+B+ARYWVLOOsYYC98Flae6/H2oSYh9pd+PRG9w==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.358':
+    resolution: {integrity: sha512-MCNxyiDsqBmsnR3eiM214BrS86P/KbKmCwKYSrok4pIIKuOJNY7ATSrcXqYDsH1ZWZZsi+bOGPPRCX/XV+wXSw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.354':
-    resolution: {integrity: sha512-Dv0LNd5ZGu7gWVYJfYfEvtZjcem+LZMc729cNMt3HazWuWOXDqkyTQ/j87IGvnTmf1CCe8P6T8AN1CRTREClcA==}
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.358':
+    resolution: {integrity: sha512-bZfCx2UTYBeCTNt/gPRSK+GnlHvqzbtgl0JYMsrWOh5cV71doO4Gg/cC4Qzf3cv+Jzj7Hjg5H4IG/3juMfnGXA==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.354':
-    resolution: {integrity: sha512-yFTNZfFXyfBL35i9FXCGcNt0qM9SFn3Tr8n5W9x0WLFLzkW01uKY3Gzua1xYjNaMxP2fwlPDV8QwMRcKd3eIhw==}
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.358':
+    resolution: {integrity: sha512-NjBNMjFXdYxfZtuGYUjXtfhHPSl1JdEseScc0irSUEVz7gjFXGHAO/1ISdE4V8IU9ZL+9U1v0R67ydaydA3fZw==}
     cpu: [arm64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.354':
-    resolution: {integrity: sha512-GXK/g8HwsoCE/Hf8I3tzsgkxWW4h8izS6FE2VH+qesuVJzNT6JicEahGpE+ukP5dROIsFJFBQFmI+MExmR378g==}
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.358':
+    resolution: {integrity: sha512-IXK+3dLxMf/0QEeUo6G8C/It/QGZaaobxDOsBXQkE5xJ3L/e2ZwGPnjDtF4Sow9keeev/kuwEoFsGox7NfZtrw==}
     cpu: [x64]
     os: [win32]
 
-  '@anthropic-ai/claude-agent-sdk@0.3.354':
-    resolution: {integrity: sha512-9lk05vJUrtQyb0O/iGxMuKXc6gOdb0oeqO1VJ5KlahWN9gez7NziMxHI4ktzptQLwPZ2GknYTCNRd4CC4BWeKg==}
+  '@anthropic-ai/claude-agent-sdk@0.3.358':
+    resolution: {integrity: sha512-rvQrBEsWvsh0fBhu0v9gUTtub2UPiw6cJxkrclM8MZrSc9Xzh+7yd9aI1+330vPDDdxZpk65GYoGyCnWIMnKJQ==}
     engines: {node: '>=18.14.0'}
     peerDependencies:
       '@anthropic-ai/sdk': '>=0.93.0'
@@ -349,38 +349,38 @@ packages:
     resolution: {integrity: sha512-JiDShH45zKHWyGe4ZNVRrCjBz8Nh9TMmZG1kh4QTK8hCBTWBi8Da+i7s1fJw7/lYpM4ccepSNfqzZ/QvABBi5g==}
     engines: {node: '>=6.9.0'}
 
-  '@earendil-works/pi-agent-core@1.10.0':
-    resolution: {integrity: sha512-dxsOeeJIWmTJyWPFvQkfCZcQCLlmqcmRRNnxjzJ6RbgedqqPqs1XfxyXgKd1zllgk7oXAk54Iw6tFb+1F6GC5g==}
+  '@earendil-works/pi-agent-core@1.11.0':
+    resolution: {integrity: sha512-boAyTmukKuMKiLKhwI23OOiJhADYvlEW7S+hgvZwuSUTwjeBQnuYvfGS6thK02ea5aT9jG3/qX2VEZWhfGKa0A==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-ai@1.10.0':
-    resolution: {integrity: sha512-hLqgzg3X5kNHgNAHo38LX/er0U3nDpsoO/bWRpGu79LcHzXv95oN1kuGx3xJBBIOu4TdEWhbZ0os2Bz7DEon8g==}
-    engines: {node: '>=22.19.0'}
-    hasBin: true
-
-  '@earendil-works/pi-codemode@1.10.0':
-    resolution: {integrity: sha512-IRnv8LrzH/6W7Eb84MZpOMZiMazBX6BrOvOeOGOoFVF09Aan7nAvv4RuFJ68PB33Jpt+GeZsdWKLqdA0ymXXBA==}
-    engines: {node: '>=22.19.0'}
-
-  '@earendil-works/pi-coding-agent@1.10.0':
-    resolution: {integrity: sha512-9300XHCA+1ZeRH8QeDhA2JVKhDhRAtyUZ5/goIzDMy0dfmNH+K4/wtLZczrSy10KyULW3c2a6E8XLmHqr6rArg==}
+  '@earendil-works/pi-ai@1.11.0':
+    resolution: {integrity: sha512-6quCF6jSNXafeD/zgE7rZR8dahTE31w+UQ4WRCzCxqi3Yuzv3dZrtDbmuwV/QfgCWxUJktvwAGWCRYfvbClyjQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
-  '@earendil-works/pi-mcp@1.10.0':
-    resolution: {integrity: sha512-GI0f3pUrA1i2wk3kVlMslHeRwc+euBygW2EiZTWrUxRdRxgVZUSy4Z8sq87YwDpzYnUd0y22Atmm9ZGvzQJyVA==}
+  '@earendil-works/pi-codemode@1.11.0':
+    resolution: {integrity: sha512-Kt34Hc8aobrXYfbzjKFXrZB4BznAsubtfE3/aSFb0jkhALpQ40cNqWtEIpYRhDf4x7ImmRYiyJNpevbmMBglCA==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-schema@1.10.0':
-    resolution: {integrity: sha512-G3moKAoiX9rrv6OXdT4JFyOuzJB7rqbqWE2iYFS+gu0brg+vttdL3iitEoTqztcmPBVMHwtmCSt0fDE1f7WCBQ==}
+  '@earendil-works/pi-coding-agent@1.11.0':
+    resolution: {integrity: sha512-fbrXgetaUwe5gn6rU4KUe5kzqZOzuupjmerbTNCa+0KPtkdJpVUkQEMC1WF93T1zT6qC+oOk961uUFKv24WbPA==}
+    engines: {node: '>=22.19.0'}
+    hasBin: true
+
+  '@earendil-works/pi-mcp@1.11.0':
+    resolution: {integrity: sha512-MgvbfURIOT/ZfwrlivD7a4MtB6St85vhKOkb3FsMVmmJnr7bQP0UfaLkSyzBqjHP7QUjsJxGh89Jw8K5mb0YYQ==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-telemetry@1.10.0':
-    resolution: {integrity: sha512-70R8gy/oSRns1e58w1JJQiQjOtWcUdd7+uw5JJmtwRXkPZRsQGsJsmrZVs2qzlzadUKv8eNS9H7E4odUTXIqHw==}
+  '@earendil-works/pi-schema@1.11.0':
+    resolution: {integrity: sha512-x2wQrUxVFrieosCDYMOIgZ7OABBbVVTjnpA4nl68yqAiiYE8vY6MwHEzP4kDwBBirbui1EijceexZCqbrit6XA==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-tui@1.10.0':
-    resolution: {integrity: sha512-EGXnXCExtIJ8Zl0VjSyeFz64rJ7Zu4Myheknr53R2AsfcPOrnoKbC1NlrNFK5H92B8S9SInXbOQVCMOWcsPIdg==}
+  '@earendil-works/pi-telemetry@1.11.0':
+    resolution: {integrity: sha512-vMX/Y+T+M55ei6l8P5VSteFDLsUHCiAV9CuBob3+H9vTXfDNbABao8qZxTtc+hPMqT+i90A/BuwH5B/DEfqDfg==}
+    engines: {node: '>=22.19.0'}
+
+  '@earendil-works/pi-tui@1.11.0':
+    resolution: {integrity: sha512-9o02tJbfWlCpbwZUo/6F/r51kTbqIeM5VirJo2qA7mwbJiM1E6rwsBh465t81JD8vCPdRMSQo98Y3N3Wj/rAfg==}
     engines: {node: '>=22.19.0'}
 
   '@emnapi/core@1.9.2':
@@ -557,27 +557,27 @@ packages:
       '@earendil-works/pi-tui': ^1.5.0
       '@gigamori/pi-role-mode': ^0.1.0
 
-  '@gigamori/pi-child-session-core@0.1.1':
-    resolution: {integrity: sha512-iTbr9ewnysZtllEt23Fj/T2yNmBo7tRVUEcp/VSJfW6gvD9K/4fHRmOasEXj/P+nMr/sAVJvnoBHQaths2lR6A==}
+  '@gigamori/pi-child-session-core@0.1.2':
+    resolution: {integrity: sha512-bG+P8MnusL50dgRh3YURx18+PZbWpsuPyQrpSvs/9rw7axTcrXzoGOngPV3rE1a2Xz71m5Rpa+kc0gCQhntkgQ==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-agent-core': ^1.5.0
       '@earendil-works/pi-ai': ^1.5.0
       '@earendil-works/pi-coding-agent': ^1.5.0
 
-  '@gigamori/pi-claude-agent-sdk@0.1.3':
-    resolution: {integrity: sha512-3+CwGOnj/AW13YzS5BpQIAzU9sa7IX9BWnc5Ks4F/anVegA6ODSG5xCDaxLrbiFEDqwcpj2Px3gtofF8D6dG1g==}
+  '@gigamori/pi-claude-agent-sdk@0.1.4':
+    resolution: {integrity: sha512-CYnsbYHAoW+QdS/orbIcD26ngZY93w/Y8dKNfn9iTKtPzMRCsRqwmG17mkNWdvQ0L5qdq9bB3qJItpyqw1+nkA==}
     peerDependencies:
       '@earendil-works/pi-ai': ^1.5.0
       '@earendil-works/pi-coding-agent': ^1.5.0
       typebox: 1.3.27
 
-  '@gigamori/pi-decision-models@0.1.0':
-    resolution: {integrity: sha512-3wjebZRtItt5UHFmwJHWG1U+x0YA2mukDp3WerIh3884IVyRxn4mMdm1XupBwpXYQSlNqzvZpl1evEaBlKh7UA==}
+  '@gigamori/pi-decision-models@0.1.2':
+    resolution: {integrity: sha512-OvFcnACKiX1tI2fVNd0ft2jMn6/DJ6NMjDHevZpm1OpOHGPdm1e9U7Z0r7zrQPU69Gq1GNOI+mbwMQC0w5Dr6A==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
-      '@earendil-works/pi-ai': ^1.5.0
-      '@earendil-works/pi-coding-agent': ^1.5.0
+      '@earendil-works/pi-ai': ^1.11.0
+      '@earendil-works/pi-coding-agent': ^1.11.0
       typebox: 1.3.27
 
   '@gigamori/pi-llm-wiki@0.1.1':
@@ -588,8 +588,8 @@ packages:
       '@earendil-works/pi-coding-agent': ^1.5.0
       typebox: 1.3.27
 
-  '@gigamori/pi-model-prompts@0.1.0':
-    resolution: {integrity: sha512-aTTZWKvB5UgmeGf4ba5qoIJMfmnMUreBFaqdrZLFshezuYi9vemxep/uX9B1qvkGsegmq59JR69wk0GzCX+yOg==}
+  '@gigamori/pi-model-prompts@0.1.1':
+    resolution: {integrity: sha512-t51M/70/tg85H+R6aIMmRmxW7KGMwqcC6W9eh29tSkUHpwhH7F8yV1zdYFX3L+/cXNFo7IPlzkHg2HBNTSpOKg==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-coding-agent': ^1.5.0
@@ -608,18 +608,18 @@ packages:
       '@earendil-works/pi-ai': ^1.5.0
       '@earendil-works/pi-coding-agent': ^1.5.0
 
-  '@gigamori/pi-shell-timeout@0.1.0':
-    resolution: {integrity: sha512-grkaWzFDt309l35XfQc+FvCECAO6WZNbMSuaCKuHFolWCsv3Jd6zNamPNLknauVPVeF9D/xB9U0BHcaUxyb4lA==}
+  '@gigamori/pi-shell-timeout@0.1.1':
+    resolution: {integrity: sha512-pAqI0mYiWLi7yzCXIJGB6Y35uu3pDXx4h4iB/VcbSwtnEerpfNQ3nz2ST8TPmpjShT3uDrFJ4Teh5Q77wTLN4A==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-coding-agent': ^1.5.0
 
-  '@gigamori/pi-skill-fork@0.1.1':
-    resolution: {integrity: sha512-2NvQxr2z6TmNZn4BYEOfMSIpwqnK3qdOmgczfc3UwSe1h+Z/Arm/nmPH4wO7Q+vFczzMpkmUMhLb48pslVw2qw==}
+  '@gigamori/pi-skill-fork@0.1.2':
+    resolution: {integrity: sha512-ImTgMELY4qhJGg2jvEtbIw9lgIt0aF1tMiHLGPTa3cZ+HFEWaSDFudi0nLPg9OR+1rDdtN+GYdQHNsZV3XAsWA==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-ai': ^1.5.0
-      '@earendil-works/pi-coding-agent': ^1.5.0
+      '@earendil-works/pi-coding-agent': ^1.11.0
 
   '@gigamori/pi-subagent@0.1.1':
     resolution: {integrity: sha512-0JhQgkVbJscoCbxuinXQKmhiUciatnlRfzP8HmtmML+pwiFV3zQUA7ec2BIdk8NFKvBMYpDNh7a4GVSNkKPnZw==}
@@ -630,16 +630,16 @@ packages:
       '@earendil-works/pi-coding-agent': ^1.5.0
       typebox: 1.3.27
 
-  '@gigamori/pi-taskflow@0.1.1':
-    resolution: {integrity: sha512-QGryQhgj/7pgdrnf90AWI8n4xA39KwHHsXYBAscLQ30Pw91uicH7hOdH8A2fY4Dv0XJbPjzFpPk/b3CBIYJQPQ==}
+  '@gigamori/pi-taskflow@0.1.2':
+    resolution: {integrity: sha512-+yrKdF4mPF8kYNRsa1Zb9c359nVFiQphSI+514SE1jwvKIuAT1Vgf55humZt5j5saDlink/UrfwUikNqCqTuAg==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
-      '@earendil-works/pi-ai': ^1.5.0
-      '@earendil-works/pi-coding-agent': ^1.5.0
+      '@earendil-works/pi-ai': ^1.11.0
+      '@earendil-works/pi-coding-agent': ^1.11.0
       typebox: 1.3.27
 
-  '@gigamori/pi-todolist@0.1.0':
-    resolution: {integrity: sha512-XMgZYdLZnFaYMjwwh15CuYQi5j43ts/sJubZASLlWO6bfY5+zcaa3W+9MTkcQxDFyXvKJshnN8i+wC5uW5aGvQ==}
+  '@gigamori/pi-todolist@0.1.1':
+    resolution: {integrity: sha512-qBoL46XdlONM58AyvCdLluIMTKdWAnKOYGFLuCz1yXg2hcKapcC9n+LIe+UMhZ0a7xUPEHFtRI/Nv8N9kFm+BA==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-agent-core': ^1.5.0
@@ -647,8 +647,8 @@ packages:
       '@earendil-works/pi-coding-agent': ^1.5.0
       typebox: 1.3.27
 
-  '@gigamori/pi-tool-loop-guard@0.1.1':
-    resolution: {integrity: sha512-bHAlpLTNSx2G01vnoemo7zoLAUYZ1nP5st8OwJkdX7Ee9xAtl2nxxFKYFpDrXPdTeOA+0OiGfCyXlfeZL//lAQ==}
+  '@gigamori/pi-tool-loop-guard@0.1.2':
+    resolution: {integrity: sha512-whdXDsjIChWb4xiSzrg4+ftaY2qkJdSm9xle5etkiAo9LhqOnjSwJYvF6ESqLrTPzp969BSc2iawTy4Pk4dG2A==}
     engines: {node: '>=20.6.0'}
     peerDependencies:
       '@earendil-works/pi-coding-agent': ^1.5.0
@@ -2277,8 +2277,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.9:
-    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
+  minimatch@11.0.13:
+    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
     engines: {node: 20 || >=22}
 
   ms@2.1.3:
@@ -2872,44 +2872,44 @@ packages:
 
 snapshots:
 
-  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-linux-x64-musl@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-linux-x64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.354':
+  '@anthropic-ai/claude-agent-sdk-win32-x64@0.3.358':
     optional: true
 
-  '@anthropic-ai/claude-agent-sdk@0.3.354(@anthropic-ai/sdk@0.129.0(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(zod@4.3.6)':
+  '@anthropic-ai/claude-agent-sdk@0.3.358(@anthropic-ai/sdk@0.129.0(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(zod@4.3.6)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.3.6)
       '@modelcontextprotocol/sdk': 1.29.0(zod@3.25.76)
       zod: 4.3.6
     optionalDependencies:
-      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.354
-      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.354
+      '@anthropic-ai/claude-agent-sdk-darwin-arm64': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-darwin-x64': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-linux-arm64': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-linux-arm64-musl': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-linux-x64': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-linux-x64-musl': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-win32-arm64': 0.3.358
+      '@anthropic-ai/claude-agent-sdk-win32-x64': 0.3.358
 
   '@anthropic-ai/sdk@0.129.0(zod@3.25.76)':
     dependencies:
@@ -3196,10 +3196,10 @@ snapshots:
 
   '@babel/runtime@7.29.2': {}
 
-  '@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
+  '@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-schema': 1.10.0
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-schema': 1.11.0
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@smithy/hash-node'
@@ -3213,13 +3213,13 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
+  '@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@3.25.76)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-telemetry': 1.10.0
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-telemetry': 1.11.0
       '@google/genai': 3.6.1(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0
@@ -3239,18 +3239,18 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-codemode@1.10.0':
+  '@earendil-works/pi-codemode@1.11.0':
     dependencies:
       quickjs-wasi: 3.6.2
 
-  '@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)':
+  '@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-codemode': 1.10.0
-      '@earendil-works/pi-mcp': 1.10.0
-      '@earendil-works/pi-schema': 1.10.0
-      '@earendil-works/pi-tui': 1.10.0
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-codemode': 1.11.0
+      '@earendil-works/pi-mcp': 1.11.0
+      '@earendil-works/pi-schema': 1.11.0
+      '@earendil-works/pi-tui': 1.11.0
       '@silvia-odwyer/photon-node': 0.3.4
       brace-expansion: 5.0.12
       chalk: 6.0.0
@@ -3261,7 +3261,7 @@ snapshots:
       ignore: 7.0.8
       jiti: 2.7.0
       lovely-mermaid: 0.3.3
-      minimatch: 11.0.9
+      minimatch: 11.0.13
       proper-lockfile: 4.1.2
       quickjs-wasi: 3.6.2
       semver: 7.8.5
@@ -3280,16 +3280,16 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-mcp@1.10.0':
+  '@earendil-works/pi-mcp@1.11.0':
     dependencies:
-      '@earendil-works/pi-schema': 1.10.0
+      '@earendil-works/pi-schema': 1.11.0
       cross-spawn: 7.1.2
 
-  '@earendil-works/pi-schema@1.10.0': {}
+  '@earendil-works/pi-schema@1.11.0': {}
 
-  '@earendil-works/pi-telemetry@1.10.0': {}
+  '@earendil-works/pi-telemetry@1.11.0': {}
 
-  '@earendil-works/pi-tui@1.10.0':
+  '@earendil-works/pi-tui@1.11.0':
     dependencies:
       get-east-asian-width: 1.6.0
       marked: 18.0.11
@@ -3389,118 +3389,118 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@gigamori/pi-btw@0.1.1(9c406a98d606e66458512c010a59c4dd)':
+  '@gigamori/pi-btw@0.1.1(b6ba849d613ad7846e53b0d563c60d55)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-tui': 1.10.0
-      '@gigamori/pi-child-session-core': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
-      '@gigamori/pi-role-mode': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-tui': 1.11.0
+      '@gigamori/pi-child-session-core': 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@gigamori/pi-role-mode': 0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
     transitivePeerDependencies:
       - '@earendil-works/pi-agent-core'
 
-  '@gigamori/pi-child-session-core@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-child-session-core@0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@gigamori/pi-shell-timeout': 0.1.0(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@gigamori/pi-shell-timeout': 0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
 
-  '@gigamori/pi-claude-agent-sdk@0.1.3(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-claude-agent-sdk@0.1.4(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@anthropic-ai/claude-agent-sdk': 0.3.354(@anthropic-ai/sdk@0.129.0(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(zod@4.3.6)
+      '@anthropic-ai/claude-agent-sdk': 0.3.358(@anthropic-ai/sdk@0.129.0(zod@3.25.76))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(zod@4.3.6)
       '@anthropic-ai/sdk': 0.129.0(zod@4.3.6)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       typebox: 1.3.27
       zod: 4.3.6
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
 
-  '@gigamori/pi-decision-models@0.1.0(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-decision-models@0.1.2(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       typebox: 1.3.27
 
-  '@gigamori/pi-llm-wiki@0.1.1(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-llm-wiki@0.1.1(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       typebox: 1.3.27
 
-  '@gigamori/pi-model-prompts@0.1.0(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-model-prompts@0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
 
-  '@gigamori/pi-remove@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-remove@0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@gigamori/pi-child-session-core': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@gigamori/pi-child-session-core': 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
     transitivePeerDependencies:
       - '@earendil-works/pi-agent-core'
       - '@earendil-works/pi-ai'
 
-  '@gigamori/pi-role-mode@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-role-mode@0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       yaml: 2.9.0
 
-  '@gigamori/pi-shell-timeout@0.1.0(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-shell-timeout@0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
 
-  '@gigamori/pi-skill-fork@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-skill-fork@0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@gigamori/pi-child-session-core': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@gigamori/pi-child-session-core': 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
     transitivePeerDependencies:
       - '@earendil-works/pi-agent-core'
 
-  '@gigamori/pi-subagent@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-subagent@0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@gigamori/pi-child-session-core': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@gigamori/pi-child-session-core': 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       typebox: 1.3.27
 
-  '@gigamori/pi-taskflow@0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-taskflow@0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
-      '@gigamori/pi-child-session-core': 0.1.1(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@gigamori/pi-child-session-core': 0.1.2(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))
       typebox: 1.3.27
     transitivePeerDependencies:
       - '@earendil-works/pi-agent-core'
 
-  '@gigamori/pi-todolist@0.1.0(@earendil-works/pi-agent-core@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-todolist@0.1.1(@earendil-works/pi-agent-core@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-ai@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76))(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       typebox: 1.3.27
 
-  '@gigamori/pi-tool-loop-guard@0.1.1(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
+  '@gigamori/pi-tool-loop-guard@0.1.2(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))':
     dependencies:
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
 
-  '@gigamori/pi-tools-yaml-dispatcher@0.1.1(@earendil-works/pi-coding-agent@1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
+  '@gigamori/pi-tools-yaml-dispatcher@0.1.1(@earendil-works/pi-coding-agent@1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76))(typebox@1.3.27)':
     dependencies:
-      '@earendil-works/pi-coding-agent': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-coding-agent': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(ws@8.21.0)(zod@3.25.76)
       typebox: 1.3.27
       yaml: 2.9.0
 
-  '@gigamori/pi-web-ui@file:../pi-web-ui(@mariozechner/mini-lit@0.2.1(patch_hash=d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762)(lit@3.3.2)(tailwindcss@4.2.2))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(lit@3.3.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
+  '@gigamori/pi-web-ui@file:../pi-web-ui(@mariozechner/mini-lit@0.2.1(patch_hash=07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba)(lit@3.3.2)(tailwindcss@4.2.2))(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(lit@3.3.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)':
     dependencies:
-      '@earendil-works/pi-agent-core': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-ai': 1.10.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
-      '@earendil-works/pi-tui': 1.10.0
+      '@earendil-works/pi-agent-core': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-ai': 1.11.0(@modelcontextprotocol/sdk@1.29.0(zod@3.25.76))(@smithy/signature-v4@5.7.4)(google-auth-library@10.6.2)(undici@8.12.4)(ws@8.21.0)(zod@3.25.76)
+      '@earendil-works/pi-tui': 1.11.0
       '@lmstudio/sdk': 1.5.0
-      '@mariozechner/mini-lit': 0.2.1(patch_hash=d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762)(lit@3.3.2)(tailwindcss@4.2.2)
+      '@mariozechner/mini-lit': 0.2.1(patch_hash=07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba)(lit@3.3.2)(tailwindcss@4.2.2)
       docx-preview: 0.3.7
       jszip: 3.10.1
       lit: 3.3.2
@@ -3567,7 +3567,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@mariozechner/mini-lit@0.2.1(patch_hash=d9c87622e2904c576e218452c2f4cfe747ea25426229b2b896b845e0d4247762)(lit@3.3.2)(tailwindcss@4.2.2)':
+  '@mariozechner/mini-lit@0.2.1(patch_hash=07b2759b8a9ad4c912d1d3b7ea9c25bc0edbb044afec0c24761c6c52b9ac35ba)(lit@3.3.2)(tailwindcss@4.2.2)':
     dependencies:
       '@preact/signals-core': 1.14.1
       class-variance-authority: 0.7.1
@@ -4880,7 +4880,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.0.12
 
-  minimatch@11.0.9:
+  minimatch@11.0.13:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
