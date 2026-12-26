@@ -204,11 +204,17 @@ describe("a file still being read when the chat shows another session", () => {
     await nextFrame();
 
     expect(notices()).toHaveLength(1);
-    expect(String(notices()[0].content)).not.toContain("slow");
+    const localNotices = view().session.state.messages.filter(
+      (m: { customType?: string }) => m.customType === "notice",
+    );
+    expect(
+      localNotices.every((m: { content?: unknown }) => !String(m.content).includes("slow")),
+      "no local notice names the file, whatever its text",
+    ).toBe(true);
     switchTo("session-A", order);
   });
 
-  it("is dropped without a trace when the read ends between the transition and the snapshot", async () => {
+  it("is dropped and reported when the read ends between the transition and the snapshot", async () => {
     drop([slowFile("late.txt", "text/plain", 30)]);
     hostSays(transition("session-A", "session-B"));
     shown = "session-B";
