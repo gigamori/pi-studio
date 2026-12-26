@@ -192,8 +192,13 @@ function layout() {
   git(m, "config", "user.name", "t");
   git(m, "config", "user.email", "t@t");
   const b = addWorktree(m, path.join(root, "wt", "b"), "b");
-  const t = addWorktree(m, path.join(root, "wt", "t"), "t");
-  return { m: realpathSync(m), b, t, k: realpathSync(path.join(m, ".git")) };
+  return { m: realpathSync(m), b, k: realpathSync(path.join(m, ".git")) };
+}
+
+function layoutWithT() {
+  const l = layout();
+  const t = addWorktree(path.join(root, "m"), path.join(root, "wt", "t"), "t");
+  return { ...l, t };
 }
 
 function refsIn(gitDir: string): string[] {
@@ -394,7 +399,7 @@ describe("the menu of the work tree the session works in", () => {
   });
 
   it("offers a record of a work tree that is gone for deletion only, and deletes its ref on request", async () => {
-    const l = layout();
+    const l = layoutWithT();
     const t = makeManager(l.m, ["B", "T"], "B");
     workplaces.set("session-B", { kind: "dir", cwd: l.b });
     workplaces.set("session-T", { kind: "dir", cwd: l.t });
@@ -472,7 +477,7 @@ describe("the diff of a checkpoint runs in the work tree it was made in", () => 
   });
 
   it("lists the diff of a record of a live work tree for a stopped session, and says so for one that is gone", async () => {
-    const l = layout();
+    const l = layoutWithT();
     const t = makeManager(l.m, ["B", "T", "X"], "B");
     workplaces.set("session-B", { kind: "dir", cwd: l.b });
     workplaces.set("session-T", { kind: "dir", cwd: l.t });

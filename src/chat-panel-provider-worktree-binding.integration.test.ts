@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gitTemplate } from "./git-template-test-support.ts";
 import {
   InMemoryCredentialStore,
   fauxAssistantMessage,
@@ -119,6 +120,19 @@ function git(cwd: string, ...args: string[]): void {
   );
 }
 
+const template = gitTemplate(
+  (dir) => {
+    git(dir, "init", "-q");
+    git(dir, "config", "core.autocrlf", "false");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "first");
+  },
+  { prefix: "worktree-binding-int-template-" },
+);
+
+afterAll(() => {
+  template.dispose();
+});
+
 let root: string;
 let cwd: string;
 let agentDir: string;
@@ -143,9 +157,7 @@ beforeEach(() => {
     join(agentDir, "settings.json"),
     JSON.stringify({ retry: { baseDelayMs: 1 }, cacheWarming: "off" }),
   );
-  git(main, "init", "-q");
-  git(main, "config", "core.autocrlf", "false");
-  git(main, "commit", "-q", "--allow-empty", "-m", "first");
+  template.copyTo(main);
   git(main, "worktree", "add", "-q", "-b", "b", linked);
   savedAgentDir = process.env.PI_CODING_AGENT_DIR;
   savedOffline = process.env.PI_OFFLINE;

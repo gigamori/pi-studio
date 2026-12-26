@@ -152,6 +152,25 @@ byte for byte as it was. Measured with Git for Windows 2.50.1 on 2026-12-04
 Pinned by `src/extensions/git-state.test.ts` (both halves: the probe leaves the
 index alone, and a plain `git status` after the same kind of change rewrites it).
 
+### A copy of a repository directory is stat-dirty in the index, and keeps absolute paths that point at the original
+
+`fs.cpSync` with `preserveTimestamps: true` keeps each file's mtime only to
+within a microsecond. The copy is also a new file, and Git for Windows stores
+the file's creation time in the index entry's ctime field. In
+the copy `git diff-files --name-only` lists every tracked file, and the first
+command that refreshes the index (`git status`) rewrites `.git/index` while its
+output stays empty. A reader that does not refresh the index (`diff-files`,
+`diff-index` without `--cached`) therefore sees a copy's tracked
+files as modified. The copy keeps refs, `packed-refs` and repository config byte
+for byte. It also keeps every absolute path in `.git`: `worktrees/<name>/gitdir`,
+a linked worktree's `.git` file and the URL of a local remote still name the
+original, so a repository that has a linked worktree cannot be a template, and a
+copy must have its remote URL set again. Measured with Git for Windows 2.50.1
+and Node 24 on 2026-12-27 (two runs of each form).
+
+Not pinned by a test. `src/git-template-test-support.ts` refuses a template that
+holds a linked worktree.
+
 ### `git format-patch`, `git clone` and `git init` write into the current directory when no output is named
 
 `git format-patch -1` without `-o` writes `0001-<subject>.patch` into the

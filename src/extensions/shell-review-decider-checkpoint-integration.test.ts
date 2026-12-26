@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { gitTemplate } from "../git-template-test-support.ts";
 
 const config = vi.hoisted(() => ({ enabled: true, folders: undefined as unknown }));
 const recorded = vi.hoisted(() => ({
@@ -59,19 +60,36 @@ function git(cwd: string, args: string[]): string {
   }).trim();
 }
 
-function makeRepo(committed: boolean): string {
-  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "pi-cp-review-")));
-  dirs.push(dir);
-  config.folders = [{ name: "repo", uri: { fsPath: dir } }];
+function initRepo(dir: string): void {
   git(dir, ["init", "-q"]);
   git(dir, ["config", "user.email", "t@t"]);
   git(dir, ["config", "user.name", "t"]);
   git(dir, ["config", "core.autocrlf", "false"]);
-  if (committed) {
+}
+
+const committedTemplate = gitTemplate(
+  (dir) => {
+    initRepo(dir);
     fs.writeFileSync(path.join(dir, "a.txt"), "base\n");
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-qm", "init"]);
+  },
+  { prefix: "pi-cp-review-template-" },
+);
+
+afterAll(() => {
+  committedTemplate.dispose();
+});
+
+function makeRepo(committed: boolean): string {
+  const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "pi-cp-review-")));
+  dirs.push(dir);
+  config.folders = [{ name: "repo", uri: { fsPath: dir } }];
+  if (committed) {
+    committedTemplate.copyTo(dir);
     fs.writeFileSync(path.join(dir, "a.txt"), "dirty\n");
+  } else {
+    initRepo(dir);
   }
   return dir;
 }

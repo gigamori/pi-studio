@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { git, removeTree, writeText } from "./extensions/worktree-binding-test-support.ts";
+import { gitTemplate } from "./git-template-test-support.ts";
 import {
   compileAccessRoot,
   parseAccessRules,
@@ -234,17 +235,27 @@ function notRestoredNotice(): string {
   );
 }
 
+const template = gitTemplate(
+  (dir) => {
+    git(dir, "init", "-q");
+    git(dir, "config", "core.autocrlf", "false");
+    git(dir, "config", "user.name", "fixture");
+    git(dir, "config", "user.email", "fixture@example.invalid");
+    writeText(path.join(dir, "a.txt"), "base\n");
+    writeText(path.join(dir, ".gitignore"), "tmp/\n");
+    git(dir, "add", "-A");
+    git(dir, "commit", "-qm", "base");
+  },
+  { prefix: "checkpoint-access-rules-template-" },
+);
+
+afterAll(() => {
+  template.dispose();
+});
+
 beforeEach(() => {
   base = realpathSync.native(mkdtempSync(path.join(tmpdir(), "checkpoint-access-rules-")));
-  repo = path.join(base, "repo");
-  git(base, "init", "-q", repo);
-  git(repo, "config", "core.autocrlf", "false");
-  git(repo, "config", "user.name", "fixture");
-  git(repo, "config", "user.email", "fixture@example.invalid");
-  writeText(path.join(repo, "a.txt"), "base\n");
-  writeText(path.join(repo, ".gitignore"), "tmp/\n");
-  git(repo, "add", "-A");
-  git(repo, "commit", "-qm", "base");
+  repo = template.copyTo(path.join(base, "repo"));
   writeText(path.join(repo, "a.txt"), "edit-1\n");
   writeText(path.join(repo, ".pi", "access-rules.yaml"), "{}\n");
   store = new Map();

@@ -182,8 +182,13 @@ function sameRepoLayout() {
   initRepo(m);
   setUser(m);
   const b = addWorktree(m, path.join(root, "wt", "b"), "b");
-  const t = addWorktree(m, path.join(root, "wt", "t"), "t");
-  return { m: realpathSync(m), b, t, k: realpathSync(path.join(m, ".git")) };
+  return { m: realpathSync(m), b, k: realpathSync(path.join(m, ".git")) };
+}
+
+function sameRepoLayoutWithT() {
+  const l = sameRepoLayout();
+  const t = addWorktree(path.join(root, "m"), path.join(root, "wt", "t"), "t");
+  return { ...l, t };
 }
 
 function nestedRepoLayout() {
@@ -352,7 +357,7 @@ describe("checkpoint limits and deletes by the record's own repository", () => {
   });
 
   it("deletes the ref of a record whose work tree is gone, from the common directory", async () => {
-    const l = sameRepoLayout();
+    const l = sameRepoLayoutWithT();
     const t = makeManager(l.m);
     const inT = await take(t, l.t, "s1");
     await removeTree(l.t);

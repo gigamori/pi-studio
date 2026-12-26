@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { gitTemplate } from "../git-template-test-support.ts";
 
 const { CHECKOUT_PRESERVING_GIT_SUBCOMMANDS } = await import("./shell-review.ts");
 
@@ -34,9 +35,7 @@ interface Fixture {
 
 const dirs: string[] = [];
 
-function makeFixture(): Fixture {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "git-preserving-")));
-  dirs.push(base);
+function buildFixture(base: string): void {
   const repo = path.join(base, "repo");
   const out = path.join(base, "out");
   const remote = path.join(base, "remote.git");
@@ -67,6 +66,18 @@ function makeFixture(): Fixture {
   git(repo, ["remote", "add", "origin", remote]);
   fs.writeFileSync(path.join(repo, "a.txt"), "alpha changed\n");
   fs.writeFileSync(path.join(repo, "untracked.txt"), "untracked\n");
+}
+
+const template = gitTemplate(buildFixture, { prefix: "git-preserving-template-" });
+
+function makeFixture(): Fixture {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "git-preserving-")));
+  dirs.push(base);
+  template.copyTo(base);
+  const repo = path.join(base, "repo");
+  const out = path.join(base, "out");
+  const remote = path.join(base, "remote.git");
+  git(repo, ["remote", "set-url", "origin", remote]);
   return { repo, out, remote };
 }
 
@@ -93,8 +104,11 @@ function workTreeFiles(repo: string): Record<string, string> {
   return files;
 }
 
+const lastState = new Map<string, CheckoutState>();
+
 function checkoutState(repo: string): CheckoutState {
-  return {
+  lastState.delete(repo);
+  const state: CheckoutState = {
     files: workTreeFiles(repo),
     index: git(repo, ["ls-files", "-s"]),
     head: {
@@ -102,6 +116,14 @@ function checkoutState(repo: string): CheckoutState {
       commit: tryGit(repo, ["rev-parse", "HEAD"]),
     },
   };
+  lastState.set(repo, state);
+  return state;
+}
+
+function stateBeforeCommand(repo: string): CheckoutState {
+  const state = lastState.get(repo) ?? checkoutState(repo);
+  lastState.delete(repo);
+  return state;
 }
 
 const REPRESENTATIVE_CALLS: Record<string, (f: Fixture) => string[]> = {
@@ -156,6 +178,7 @@ beforeAll(() => {
 
 afterAll(() => {
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  template.dispose();
 });
 
 describe("git subcommands that leave a checkout alone", () => {
@@ -170,7 +193,7 @@ describe("git subcommands that leave a checkout alone", () => {
     (subcommand) => {
       const args = REPRESENTATIVE_CALLS[subcommand]!(fixture);
       expect(args[0]).toBe(subcommand);
-      const before = checkoutState(fixture.repo);
+      const before = stateBeforeCommand(fixture.repo);
       git(fixture.repo, args);
       expect(checkoutState(fixture.repo)).toEqual(before);
     },

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { gitTemplate } from "./git-template-test-support.ts";
 
 vi.mock("vscode", () => ({
   window: { showInformationMessage: vi.fn(), showWarningMessage: vi.fn() },
@@ -59,9 +60,7 @@ function cp(id: string) {
   return { id, ref: `refs/pi-checkpoints/${id}`, sessionId: "s1", createdAt: 1 };
 }
 
-function makeRepo(): string {
-  const repo = path.join(base, `repo-${++counter}`);
-  fs.mkdirSync(repo);
+function buildRepo(repo: string): void {
   git(repo, "init", "-q");
   git(repo, "config", "user.email", "t@t");
   git(repo, "config", "user.name", "t");
@@ -77,7 +76,12 @@ function makeRepo(): string {
   git(repo, "add", "-A");
   git(repo, "commit", "-qm", "second");
   git(repo, "update-ref", "refs/pi-checkpoints/cp2", "HEAD");
-  return repo;
+}
+
+const template = gitTemplate(buildRepo, { under: () => base });
+
+function makeRepo(): string {
+  return template.copyTo(path.join(base, `repo-${++counter}`));
 }
 
 function repoWithTextconv(): { repo: string; marker: string } {

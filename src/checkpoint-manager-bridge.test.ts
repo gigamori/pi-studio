@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { gitTemplate } from "./git-template-test-support.ts";
 
 const config = vi.hoisted(() => ({ enabled: true }));
 
@@ -44,20 +45,40 @@ function git(cwd: string, args: string[]): string {
   }).trim();
 }
 
-function makeDir(state: "plain" | "empty-repo" | "committed"): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-cp-bridge-"));
-  dirs.push(dir);
-  if (state === "plain") return dir;
+function initRepo(dir: string): void {
   git(dir, ["init", "-q"]);
   git(dir, ["config", "user.email", "t@t"]);
   git(dir, ["config", "user.name", "t"]);
   git(dir, ["config", "core.autocrlf", "false"]);
-  if (state === "committed") {
+}
+
+const emptyRepoTemplate = gitTemplate(initRepo, { prefix: "pi-cp-bridge-template-" });
+
+const committedTemplate = gitTemplate(
+  (dir) => {
+    initRepo(dir);
     fs.writeFileSync(path.join(dir, "a.txt"), "base\n");
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-qm", "init"]);
-    fs.writeFileSync(path.join(dir, "a.txt"), "dirty\n");
+  },
+  { prefix: "pi-cp-bridge-template-" },
+);
+
+afterAll(() => {
+  emptyRepoTemplate.dispose();
+  committedTemplate.dispose();
+});
+
+function makeDir(state: "plain" | "empty-repo" | "committed"): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-cp-bridge-"));
+  dirs.push(dir);
+  if (state === "plain") return dir;
+  if (state === "empty-repo") {
+    emptyRepoTemplate.copyTo(dir);
+    return dir;
   }
+  committedTemplate.copyTo(dir);
+  fs.writeFileSync(path.join(dir, "a.txt"), "dirty\n");
   return dir;
 }
 

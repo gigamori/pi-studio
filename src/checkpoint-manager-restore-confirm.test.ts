@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { git, removeTree, writeText } from "./extensions/worktree-binding-test-support.ts";
+import { gitTemplate, type GitTemplate } from "./git-template-test-support.ts";
 
 const settings = vi.hoisted(() => new Map<string, unknown>());
 const ui = vi.hoisted(() => ({ warnings: [] as string[], infos: [] as string[] }));
@@ -123,30 +124,52 @@ function guardFixture(dir: string): void {
   }
 }
 
+const templates = new Map<string, GitTemplate>();
+
+function templateFor(key: string, build: (dir: string) => void): GitTemplate {
+  let template = templates.get(key);
+  if (template === undefined) {
+    template = gitTemplate(build, { prefix: "checkpoint-restore-confirm-template-" });
+    templates.set(key, template);
+  }
+  return template;
+}
+
+afterAll(() => {
+  for (const template of templates.values()) template.dispose();
+  templates.clear();
+});
+
 function initPlain(dir: string, files: Record<string, string>): void {
   mkdirSync(dir, { recursive: true });
-  git(dir, "init", "-q");
-  git(dir, "config", "core.autocrlf", "false");
-  for (const [name, text] of Object.entries(files)) writeText(path.join(dir, name), text);
-  git(dir, "add", "-A");
-  git(dir, "commit", "-qm", "base", "--allow-empty");
+  templateFor(`plain:${JSON.stringify(files)}`, (template) => {
+    git(template, "init", "-q");
+    git(template, "config", "core.autocrlf", "false");
+    for (const [name, text] of Object.entries(files)) writeText(path.join(template, name), text);
+    git(template, "add", "-A");
+    git(template, "commit", "-qm", "base", "--allow-empty");
+  }).copyTo(dir);
 }
 
 function initEmptyHead(dir: string): void {
   mkdirSync(dir, { recursive: true });
-  git(dir, "init", "-q");
-  git(dir, "config", "core.autocrlf", "false");
-  git(dir, "commit", "-qm", "init", "--allow-empty");
+  templateFor("empty-head", (template) => {
+    git(template, "init", "-q");
+    git(template, "config", "core.autocrlf", "false");
+    git(template, "commit", "-qm", "init", "--allow-empty");
+  }).copyTo(dir);
 }
 
 function addInnerRepo(dir: string, name: string): void {
   const inner = path.join(dir, name);
   mkdirSync(inner, { recursive: true });
-  git(inner, "init", "-q");
-  git(inner, "config", "core.autocrlf", "false");
-  writeText(path.join(inner, "i.txt"), "inner\n");
-  git(inner, "add", "-A");
-  git(inner, "commit", "-qm", "inner");
+  templateFor("inner", (template) => {
+    git(template, "init", "-q");
+    git(template, "config", "core.autocrlf", "false");
+    writeText(path.join(template, "i.txt"), "inner\n");
+    git(template, "add", "-A");
+    git(template, "commit", "-qm", "inner");
+  }).copyTo(inner);
 }
 
 function read(file: string): string {
