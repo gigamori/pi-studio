@@ -181,6 +181,12 @@ VSCode の `WebviewView` にはエクスプローラーからの D&D を受信�
 
 解消の見通し: VSCode が `WebviewView` への D&D API を提供するまで不可。
 
+### 添付の読み込み中にセッションを切り替えると、読めたファイルが切り替えた先の入力欄に入る（未修正。2026-12-26、ソースの読みで、実行では確かめていない）
+
+webview は `<agent-interface>` を 1 つだけ持ち、タブを切り替えても同じ `MessageEditor` を使う。`MessageEditor` は添付の操作（ドロップ・選択・画像の貼り付け）の終わりに、読めたファイルをその時の `attachments` へ足す（pi-web-ui `MessageEditor.ts` の `handlePaste`・`handleFilesSelected`・`handleDrop`）。読み込み（PDF は 1 ページずつ読む）の途中で表示するセッションが変わると、snapshot の処理が入力欄を新しいセッションの下書きに書き換えた後で、前のセッションで始めた操作のファイルが足される。断った理由（`attachmentErrors`）の方は、外からの代入で操作の世代が進むので、新しいセッションには出ない（[ui-guide.md](ui-guide.md)）。
+
+足されたファイルは入力欄のタイルとして見えるので、送る前にタイルの **Remove** で外せる。利用者向けの記述は [../manual/en/troubleshooting.md](../manual/en/troubleshooting.md)。
+
 ### llama.cpp（組み込み拡張）: 受容した制約と、確かめていない点（最終確認 2026-12-19。隔離した VSCodium の sidebar の chat と stub の server までで、実物の llama.cpp server では確かめていない）
 
 仮の import を build 時に解決して pi の llama.cpp 拡張を載せる仕組みは [architecture.md](architecture.md) の「pi の llama.cpp 拡張の取り込み」、登録の側は [extension-compat.md](extension-compat.md) にある。

@@ -272,6 +272,19 @@ describe("when the reasons go away", () => {
     await nextFrame();
     expect(errors()).toEqual([]);
   });
+
+  it("does not show, in another session, the reason of a file that was still being read", async () => {
+    drop([slowFailure("slow.txt", 80)]);
+    await nextFrame();
+    expect(editor().processingFiles).toBe(true);
+
+    hostSays(snapshot("session-B"));
+    await sleep(150);
+    await settled();
+    await nextFrame();
+
+    expect(errors()).toEqual([]);
+  });
 });
 
 describe("two attachment actions that overlap", () => {
