@@ -528,6 +528,15 @@ let defaultSimpleMode = false;
 const composer = new ComposerState();
 let composingInput = false;
 let pendingComposerWrite: string | undefined;
+/** The reason of the last accepted `composer_transition`, until the snapshot that binds its target reads it. */
+let transitionReason: "owner-change" | "regenerate" | undefined;
+/** Whether a `history` has been handled since the last accepted transition or resync. */
+let historySinceTransition = false;
+/** An attachment action was dropped or refused at a session switch, and the chat has not said so yet. */
+let discardNoticeOwed = false;
+const transitionGuarded = new WeakSet<Element>();
+const DISCARD_NOTICE =
+  "Not attached: the chat changed sessions while a file was being attached. Attach it again.";
 let projectCreation: { sessionId: string; requestId: string; revision: number } | undefined;
 const rejectedComposers = new Map<string, { requestId: string; reason: string }>();
 /** The shown session whose rejection the error banner tells, if it tells one. */
@@ -2068,6 +2077,52 @@ function composerEditor(): MessageEditor | null {
 }
 
 /**
+ * Refuses a drop, a paste and a file selection while the composer is between sessions, so that no
+ * attachment action starts in a window where the editor still shows the session left. A capture
+ * listener on the editor frame, installed once per frame: Lit replaces the frame, so each call
+ * looks the current one up. Normally it runs before the write-lock guard on the same frame, so a
+ * viewer page can see the notice for a drop that carried a file.
+ */
+function ensureTransitionGuard(): void {
+  const frame = getTextarea()?.closest(".rounded-xl");
+  if (!frame || transitionGuarded.has(frame)) return;
+  transitionGuarded.add(frame);
+  for (const type of ["dragover", "drop", "paste", "change"])
+    frame.addEventListener(type, swallowWhileTransitioning, true);
+}
+
+function swallowWhileTransitioning(event: Event): void {
+  if (!composer.transitioning) return;
+  let carriesFile = false;
+  if (event.type === "change") {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "file") return;
+    carriesFile = (input.files?.length ?? 0) > 0;
+    input.value = "";
+  } else if (event.type === "drop") {
+    carriesFile = ((event as DragEvent).dataTransfer?.files.length ?? 0) > 0;
+  } else if (event.type === "paste") {
+    const items = (event as ClipboardEvent).clipboardData?.items;
+    for (let i = 0; items && i < items.length; i++)
+      if (items[i]?.type.startsWith("image/")) carriesFile = true;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (carriesFile) discardNoticeOwed = true;
+}
+
+/**
+ * Says, once, that something was not attached. It waits until the snapshot that bound the new
+ * session and a `history` have both been handled since the switch began: the `history` replaces the
+ * message list, and tab paths send it before the snapshot, host paths after it.
+ */
+function postDiscardNoticeIfDue(): void {
+  if (!discardNoticeOwed || composer.transitioning || !historySinceTransition) return;
+  discardNoticeOwed = false;
+  bridge.noticeOnce(DISCARD_NOTICE);
+}
+
+/**
  * Copy the editor into the displayed session's draft. Reads the editor's property, which every
  * `setInput` writes at once, because the textarea lags it until Lit renders. A user event is the
  * exception: its listener runs in the capture phase, before the editor copies the textarea.
@@ -3157,13 +3212,19 @@ function registerViewHandlers(): void {
       injectCopyIcons();
     }, 200),
   );
+  bus.register("history", () => {
+    historySinceTransition = true;
+    postDiscardNoticeIfDue();
+  });
   bus.register("snapshot", (msg) => {
+    ensureTransitionGuard();
     const snap = (msg as any).data;
     // W3: record the displayed session so tool caches can be attributed and pruned
     // by owner (08-design §5.4). The order differs by trigger: a tab switch sends history, then the
     // snapshot, then the dialogs of the session, then tabs; an init sends the snapshot, then
     // history, then the dialogs.
     const ownerChanges = snap.sessionId !== composer.sessionId || composer.transitioning;
+    const wasBound = composer.sessionId !== "";
     if (!composer.transitioning) captureComposer();
     const resolved = composer.current.resolution.revision;
     if (!composer.bind(snap.sessionId, snap.composer)) return;
@@ -3175,6 +3236,12 @@ function registerViewHandlers(): void {
       // they came from. A send does not come through here and leaves them.
       const editor = composerEditor();
       if (editor) editor.attachmentErrors = [];
+      // A file still being read for the session left is dropped, unless the switch is the regeneration
+      // that hands its draft to this session, or this is the first session the editor shows.
+      const regenerating = transitionReason === "regenerate";
+      transitionReason = undefined;
+      if (wasBound && !regenerating && editor?.discardRunningAttachmentActions())
+        discardNoticeOwed = true;
       const rejected = rejectedComposers.get(snap.sessionId);
       if (rejected) showComposerRejection(snap.sessionId, rejected.reason);
       else hideComposerRejection();
@@ -3184,6 +3251,7 @@ function registerViewHandlers(): void {
       // Snapshots of the shown session arrive throughout a run: they must not touch what is typed.
       paintComposerSelectors();
     }
+    postDiscardNoticeIfDue();
     const textarea = getTextarea();
     if (textarea) textarea.disabled = false;
     writeLockView?.paint();
@@ -3434,11 +3502,20 @@ function registerViewHandlers(): void {
   });
   bus.register("composer_transition", (msg) => {
     if (msg.kind !== "composer_transition") return;
+    ensureTransitionGuard();
     if (!composer.transitioning) captureComposer();
     if (composer.transition(msg.fromSessionId, msg.toSessionId, msg.bindingRevision)) {
       const textarea = getTextarea();
       if (textarea) textarea.disabled = true;
+      transitionReason = msg.reason;
+      historySinceTransition = false;
+      if (msg.reason !== "regenerate" && composerEditor()?.discardRunningAttachmentActions())
+        discardNoticeOwed = true;
     } else if (composer.needsResync) {
+      // The transition missed is unknown, so no regeneration exempts what is running.
+      transitionReason = undefined;
+      historySinceTransition = false;
+      if (composerEditor()?.discardRunningAttachmentActions()) discardNoticeOwed = true;
       host.postMessage({ kind: "init" });
       // A resync re-init starts a new renderer generation for the host's relay state, and
       // this renderer's overlays survive it: re-state the aggregate right away.

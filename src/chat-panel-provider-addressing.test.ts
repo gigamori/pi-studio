@@ -5225,6 +5225,35 @@ describe("handlers address the session shown by the origin surface when it is no
         }
       });
 
+      it("tells a face that later switches into the new session from another session that it is an owner change", async () => {
+        const f = await regenerateSIntoX();
+        (f.provider.sessionTabRegistry as any).setActiveTab("session-F");
+        (f.provider.sessionTabRegistry as any).setActiveTab("session-X");
+        expect(posted(f.sidebar, "composer_transition").at(-1)).toMatchObject({
+          fromSessionId: "session-F",
+          toSessionId: "session-X",
+          reason: "owner-change",
+        });
+      });
+
+      it("tells a face showing a background tab that its regeneration is a regeneration", async () => {
+        const f = build();
+        f.provider.postEvent({ to: "surface", surfaceId: EDITOR_P }, { kind: "session_up" });
+        f.provider.createMainSession = vi.fn(async () => ({ session: f.X }));
+        await f.provider.regenerateSessionWithNewServices("session-F");
+        expect(posted(f.editor!, "composer_transition").at(-1)).toMatchObject({
+          fromSessionId: "session-F",
+          toSessionId: "session-X",
+          reason: "regenerate",
+        });
+        expect(
+          posted(f.sidebar, "composer_transition").filter(
+            (m: any) => m.toSessionId === "session-X",
+          ),
+          "the sidebar keeps its own session and is not moved into the new one",
+        ).toEqual([]);
+      });
+
       it("lists the transfer in the tabs message", async () => {
         const f = await regenerateSIntoX();
         const tabs = posted(f.sidebar, "tabs").at(-1);

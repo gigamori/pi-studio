@@ -1535,7 +1535,12 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
             fromSessionId: previous.sessionId,
             toSessionId: sessionId,
             bindingRevision: binding.revision,
-            reason: this.composerTransfers.has(sessionId) ? "regenerate" : "owner-change",
+            // Only the face's move off the session the draft comes from is the regeneration; a later
+            // switch into the new id from another session is an owner change.
+            reason:
+              this.composerTransfers.get(sessionId)?.from === previous.sessionId
+                ? "regenerate"
+                : "owner-change",
           });
         }
       }

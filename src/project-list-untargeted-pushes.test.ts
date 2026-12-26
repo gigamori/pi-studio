@@ -674,7 +674,7 @@ describe("the project of the session a face moved to", () => {
 });
 
 describe("a face's binding across a switch and a reload", () => {
-  it("labels a switch into a session that takes over a draft as a regeneration, any other as an owner change", () => {
+  it("labels a face's move from the session a draft comes from into the one that takes it as a regeneration, any other as an owner change", () => {
     const surfaces = openSurfaces("session-C");
     const { provider, ids } = surfaces;
     const toFace = (id: string) =>

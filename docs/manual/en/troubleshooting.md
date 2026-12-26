@@ -211,10 +211,6 @@ Alternatives: `@` inline completion in the input box, right-click → **Pi: Add 
 
 When you edit a message with the Edit & resend button (✏) and resend it, images attached to the original message are automatically carried over — only the text is replaced. There is no UI to add or remove individual images during the edit.
 
-### A file attached in one tab shows up in another tab
-
-The input box is shared by the tabs of the chat. If you switch to another tab while a file you dropped or pasted is still being read (a long PDF can take a moment), the file is added to the input box of the tab you switched to. Check the tiles above the text before you send, and press **Remove** on a tile that does not belong there. The red row that says why a file was refused does not move this way.
-
 ### Text after a `pj:`, `mode:` or `role:` prefix ran as a command
 
 A prefix in front doesn't keep a line from being a command. When the text after it is one line that starts with a command, it runs as that command, the same as without the prefix: `pj:demo /bash ...` and `pj:demo /compact ...` run even if you meant the rest as a sentence. A line put back with `/fork` or `/tree` does the same when you press Enter. To send such text to the model, start it with another word or write the text after the prefix over more than one line. A line break right after the prefix doesn't count: `pj:demo` with `/compact notes` on the next line still runs `/compact`. [Unrecognized commands](chat.md#unrecognized-commands) says what a prefix changes.
