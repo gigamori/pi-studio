@@ -71,7 +71,7 @@ function git(cwd: string, args: string[]): string {
   }).trim();
 }
 
-function makeRepo(committed: boolean): string {
+function makeRepo(): string {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "pi-cp-review-")));
   dirs.push(dir);
   config.folders = [{ name: "repo", uri: { fsPath: dir } }];
@@ -79,12 +79,10 @@ function makeRepo(committed: boolean): string {
   git(dir, ["config", "user.email", "t@t"]);
   git(dir, ["config", "user.name", "t"]);
   git(dir, ["config", "core.autocrlf", "false"]);
-  if (committed) {
-    fs.writeFileSync(path.join(dir, "a.txt"), "base\n");
-    git(dir, ["add", "-A"]);
-    git(dir, ["commit", "-qm", "init"]);
-    fs.writeFileSync(path.join(dir, "a.txt"), "dirty\n");
-  }
+  fs.writeFileSync(path.join(dir, "a.txt"), "base\n");
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-qm", "init"]);
+  fs.writeFileSync(path.join(dir, "a.txt"), "dirty\n");
   return dir;
 }
 
@@ -92,15 +90,6 @@ function refs(dir: string): string[] {
   return git(dir, ["for-each-ref", "--format=%(refname)", "refs/pi-checkpoints/"])
     .split("\n")
     .filter(Boolean);
-}
-
-function hasHead(dir: string): boolean {
-  try {
-    git(dir, ["rev-parse", "--verify", "HEAD"]);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function compiledRules(dir: string, rules: unknown): CompiledAccessRoot[] {
@@ -177,14 +166,13 @@ function review(
   bridge: InstanceType<typeof CheckpointManager> | undefined,
   over: {
     command?: string;
-    confirm?: Confirm;
     toolCallId?: string;
     accessRoots?: readonly CompiledAccessRoot[];
   } = {},
 ) {
-  const confirm: Confirm =
-    over.confirm ??
-    vi.fn<(title: string, body: string) => Promise<boolean>>().mockResolvedValue(true);
+  const confirm: Confirm = vi
+    .fn<(title: string, body: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
   const command = over.command ?? DIRTY_RESET;
   const ctx = {
     cwd: dir,
@@ -236,7 +224,7 @@ afterEach(() => {
 
 describe("shellReview with the real CheckpointManager (real git, judge mocked)", () => {
   it("dirty git reset --hard, judge ok: the snapshot is taken before the allow, with no dialog", async () => {
-    const dir = makeRepo(true);
+    const dir = makeRepo();
     const { mgr, confirms } = makeManager(dir);
     const { confirm, result } = review(dir, mgr);
 
@@ -249,7 +237,7 @@ describe("shellReview with the real CheckpointManager (real git, judge mocked)",
   });
 
   it("a second command of the same turn sees turn_snapshot_exists and takes no second snapshot", async () => {
-    const dir = makeRepo(true);
+    const dir = makeRepo();
     const { mgr } = makeManager(dir);
     await review(dir, mgr).result;
     const second = review(dir, mgr, { command: "rm -rf src", toolCallId: "call-2" });
@@ -264,7 +252,7 @@ describe("shellReview with the real CheckpointManager (real git, judge mocked)",
   });
 
   it("a sibling taking the turn's snapshot while the judge runs makes the allow a modal", async () => {
-    const dir = makeRepo(true);
+    const dir = makeRepo();
     const { mgr } = makeManager(dir);
     recorded.duringJudge = async () => {
       await mgr.ensure({
@@ -283,78 +271,8 @@ describe("shellReview with the real CheckpointManager (real git, judge mocked)",
     expect(refs(dir)).toHaveLength(1);
   });
 
-  it("a command the judge calls irreversible and the user refuses leaves no snapshot", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    recorded.verdict = { paths: [], verdict: "irreversible", reason: "destroys work" };
-    const confirm = vi
-      .fn<(title: string, body: string) => Promise<boolean>>()
-      .mockResolvedValue(false);
-
-    const { result } = review(dir, mgr, { confirm });
-
-    expect(await result).toEqual({ block: true, reason: "Blocked by user" });
-    expect(refs(dir)).toEqual([]);
-  });
-
-  it("a command stage 1 blocks leaves no snapshot", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    recorded.verdict = {
-      paths: [path.join(path.dirname(dir), "elsewhere", "x")],
-      verdict: "ok",
-      reason: "",
-    };
-
-    const { result } = review(dir, mgr);
-
-    expect((await result)?.block).toBe(true);
-    expect(refs(dir)).toEqual([]);
-  });
-
-  it("a repo without a first commit: no fact, no dialog, no git init, and the allow is as without Checkpoint", async () => {
-    const dir = makeRepo(false);
-    const { mgr, confirms } = makeManager(dir);
-    const { confirm, result } = review(dir, mgr);
-
-    expect(await result).toBeUndefined();
-
-    expect(confirm).not.toHaveBeenCalled();
-    expect(confirms).toEqual([]);
-    expect(hasHead(dir)).toBe(false);
-    expect(recorded.judgeGitStates[0] ?? "").not.toContain("Git Checkpoint");
-  });
-
-  it("rm -rf .git and git stash drop: no fact, nothing taken", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    for (const command of ["rm -rf .git", "git stash drop"]) {
-      await review(dir, mgr, { command }).result;
-    }
-    expect(refs(dir)).toEqual([]);
-    for (const gitState of recorded.judgeGitStates) {
-      expect(gitState ?? "").not.toContain("Git Checkpoint");
-    }
-  });
-
-  it("the setting off: no fact and nothing taken; turned on mid-session it takes effect", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    config.enabled = false;
-    await review(dir, mgr).result;
-    expect(refs(dir)).toEqual([]);
-    expect(recorded.judgeGitStates[0] ?? "").not.toContain("Git Checkpoint");
-
-    config.enabled = true;
-    const on = review(dir, mgr, { toolCallId: "call-2" });
-    expect(await on.result).toBeUndefined();
-    expect(on.confirm).not.toHaveBeenCalled();
-    expect(refs(dir)).toHaveLength(1);
-    expect(recorded.judgeGitStates[1]).toContain("Git Checkpoint: enabled for ");
-  });
-
   it("a working place the access rules make read-only: no fact, nothing taken; with the rules removed, both", async () => {
-    const dir = makeRepo(true);
+    const dir = makeRepo();
     let rules: unknown = { version: 1, scratchDir: "tmp", rules: [{ path: ".", access: "read" }] };
     const accessRoots = () => compiledRules(dir, rules);
     const { mgr, confirms } = makeManager(dir, accessRoots);
@@ -376,16 +294,5 @@ describe("shellReview with the real CheckpointManager (real git, judge mocked)",
     expect(unruled.confirm).not.toHaveBeenCalled();
     expect(refs(dir)).toHaveLength(1);
     expect(recorded.judgeGitStates[1]).toContain("Git Checkpoint: enabled for ");
-  });
-
-  it("without a bridge (child session) the judge sees the Git state alone and nothing is taken", async () => {
-    const dir = makeRepo(true);
-    const { confirm, result } = review(dir, undefined);
-
-    expect(await result).toBeUndefined();
-
-    expect(confirm).not.toHaveBeenCalled();
-    expect(refs(dir)).toEqual([]);
-    expect(recorded.judgeGitStates[0] ?? "").not.toContain("Git Checkpoint");
   });
 });

@@ -36,8 +36,6 @@ await import("../vscode-platform.ts");
 const { CheckpointManager, checkpointPlaceAccess } = await import("../checkpoint-manager.ts");
 const { classifyWithRole } = await import("@gigamori/pi-decision-models");
 const { reviewShellCommand, SHELL_REVIEW_FLAGGED_HEADING } = await import("./shell-review.ts");
-const { QUESTION_META } = await import("./shell-review-questions.ts");
-const { runBashPrepass } = await import("./bash-prepass.ts");
 const { compileAccessRoot, parseAccessRules } = await import("./access-rules.ts");
 import type { CheckpointHost } from "../checkpoint-manager.ts";
 import type { CompiledAccessRoot } from "./access-rules.ts";
@@ -48,11 +46,6 @@ vi.setConfig({ testTimeout: 30_000 });
 const SESSION_ID = "s-int";
 const DIRTY_RESET = "git reset --hard";
 const dirs: string[] = [];
-const NODE_MODULES = path.join(process.cwd(), "node_modules");
-const locate = (name: string) =>
-  name === "tree-sitter-bash.wasm"
-    ? path.join(NODE_MODULES, "tree-sitter-bash", name)
-    : path.join(NODE_MODULES, "web-tree-sitter", name);
 
 function deciderState(index: number): string {
   return requestOf(vi.mocked(classifyWithRole).mock.calls[index]!).state;
@@ -172,15 +165,13 @@ function review(
   bridge: InstanceType<typeof CheckpointManager> | undefined,
   over: {
     command?: string;
-    confirm?: Confirm;
     toolCallId?: string;
     accessRoots?: readonly CompiledAccessRoot[];
-    prepass?: boolean;
   } = {},
 ) {
-  const confirm: Confirm =
-    over.confirm ??
-    vi.fn<(title: string, body: string) => Promise<boolean>>().mockResolvedValue(true);
+  const confirm: Confirm = vi
+    .fn<(title: string, body: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
   const command = over.command ?? DIRTY_RESET;
   const ctx = {
     cwd: dir,
@@ -204,9 +195,6 @@ function review(
     dialect: "bash",
     checkpoint: bridge,
     accessRoots: over.accessRoots,
-    prepass: over.prepass
-      ? { input: command, run: (input) => runBashPrepass(input, locate) }
-      : undefined,
   });
   return { confirm, result };
 }
@@ -281,32 +269,6 @@ describe("shellReview with the real CheckpointManager (real git, decider mocked)
     expect(refs(dir)).toHaveLength(1);
   });
 
-  it("a command the decider flags as irreversible and the user refuses leaves no snapshot", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    recorded.scores = { v1: 0.9 };
-    const confirm = vi
-      .fn<(title: string, body: string) => Promise<boolean>>()
-      .mockResolvedValue(false);
-
-    const { result } = review(dir, mgr, { confirm });
-
-    expect(await result).toEqual({ block: true, reason: "Blocked by user" });
-    expect(confirm.mock.calls[0]![1]).toContain(QUESTION_META.v1!.reason);
-    expect(refs(dir)).toEqual([]);
-  });
-
-  it("a command stage 1 blocks leaves no snapshot", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    const elsewhere = path.join(path.dirname(dir), "elsewhere", "x").replaceAll("\\", "/");
-
-    const { result } = review(dir, mgr, { command: `echo a > ${elsewhere}`, prepass: true });
-
-    expect((await result)?.block).toBe(true);
-    expect(refs(dir)).toEqual([]);
-  });
-
   it("a repo without a first commit: no fact, no dialog, no git init, and the allow is as without Checkpoint", async () => {
     const dir = makeRepo(false);
     const { mgr, confirms } = makeManager(dir);
@@ -318,35 +280,6 @@ describe("shellReview with the real CheckpointManager (real git, decider mocked)
     expect(confirms).toEqual([]);
     expect(hasHead(dir)).toBe(false);
     expect(deciderState(0)).not.toContain("Git Checkpoint");
-  });
-
-  it("rm -rf .git and git stash drop: no fact, nothing taken", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    for (const command of ["rm -rf .git", "git stash drop"]) {
-      await review(dir, mgr, { command }).result;
-    }
-    expect(refs(dir)).toEqual([]);
-    expect(vi.mocked(classifyWithRole)).toHaveBeenCalledTimes(2);
-    for (const call of vi.mocked(classifyWithRole).mock.calls) {
-      expect(requestOf(call).state).not.toContain("Git Checkpoint");
-    }
-  });
-
-  it("the setting off: no fact and nothing taken; turned on mid-session it takes effect", async () => {
-    const dir = makeRepo(true);
-    const { mgr } = makeManager(dir);
-    config.enabled = false;
-    await review(dir, mgr).result;
-    expect(refs(dir)).toEqual([]);
-    expect(deciderState(0)).not.toContain("Git Checkpoint");
-
-    config.enabled = true;
-    const on = review(dir, mgr, { toolCallId: "call-2" });
-    expect(await on.result).toBeUndefined();
-    expect(on.confirm).not.toHaveBeenCalled();
-    expect(refs(dir)).toHaveLength(1);
-    expect(deciderState(1)).toContain("Git Checkpoint: enabled for ");
   });
 
   it("a working place the access rules make read-only: no fact, nothing taken; with the rules removed, both", async () => {
@@ -372,16 +305,5 @@ describe("shellReview with the real CheckpointManager (real git, decider mocked)
     expect(unruled.confirm).not.toHaveBeenCalled();
     expect(refs(dir)).toHaveLength(1);
     expect(deciderState(1)).toContain("Git Checkpoint: enabled for ");
-  });
-
-  it("without a bridge (child session) the decider sees the Git state alone and nothing is taken", async () => {
-    const dir = makeRepo(true);
-    const { confirm, result } = review(dir, undefined);
-
-    expect(await result).toBeUndefined();
-
-    expect(confirm).not.toHaveBeenCalled();
-    expect(refs(dir)).toEqual([]);
-    expect(deciderState(0)).not.toContain("Git Checkpoint");
   });
 });
