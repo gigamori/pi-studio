@@ -1,7 +1,7 @@
 {
   "name": "pi-studio",
   "displayName": "Pi Studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Rich VS Code integration for Pi coding agent",
   "categories": [
     "AI",
