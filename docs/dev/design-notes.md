@@ -2109,7 +2109,7 @@ pi-studio の multi-root workspace で、セカンダリ workspace folder 配下
 - そのうえで、まだ終わっていない close も待つ。`closeMainSession` が所有者の close の promise を settle するまで `pendingSessionCloses` に記録する。面の dispose が `deactivate()` より先に走ると、`afterSurfaceRemoved` の `disposeAll` が registry を空にした後なので、`closeAllSessions` の `disposeAll` は何も閉じない。記録が無いと、その close の途中で `deactivate()` が settle する。タブを閉じる・retire の close（await しない）も同じ。
 - 進行中の credential の書き込みも待つ（2026-11-19 の追加。pi v1.5.2 への追従）。OAuth の refresh は使い捨ての refresh token を使った後に新しい token を保存するので、保存の前に extension host が終わると login が失われる。`closeAllSessions` は、registry が空になる前に runtime を集め（main session のものと、`subagentServicesCache` に残る subagent の子の services のもの。runtime ごとに 1 回）、session の close と並行に、各 runtime の `settleCredentialWrites()` を、開始から最大 `credentialWriteWaitMs`（2 秒）待つ。close の後に置くと、上限の無い close の待ちが下の VS Code の上限を使い切り、credential の待ちに届かないことがある。
 
-**残るもの**: VS Code が `deactivate()` の完了を待つ時間には上限がある。extension host は終了のとき、全 extension の deactivate をまとめて約 5 秒待ち、その後に process を終える（extension ごとではなく全体の上限。VS Code の `src/vs/workbench/api/common/extHostExtensionService.ts` の `terminate` が `Promise.race([timeout(5000), extensionsDeactivated])` で待つ。2026-11-19 に VS Code の main の source で確認。VSCodium の実機では未確認）。reload のときに面の dispose と `deactivate()` のどちらが先に走るかは未確認。間に合わない MCP サーバの終了は、extension host の process の終了に任せる。子セッションの services（`getChildServices` のキャッシュ）は対象外。close の待ち（`pendingSessionCloses`）には上限を付けていない（拡張の `session_shutdown` handler が止まると `deactivate()` も止まる。7531ff4 のまま）。credential の待ちは 2 秒で切り、その後も 5 秒で process が終わるので、refresh の token の保存がそれより長くかかると login を守り切れない。`deactivate()` は `closeAllSessions()` より前に Open in Browser の chat server の `stop()` を await し（`BrowserChat.stop` は server の `close()` を上限なしで待つ）、credential の待ちはその後に始まる。credential の待ちが見ない書き込みもある: `closeAllSessions` の開始の後に始まったもの（`settled()` は呼んだ時点の書き込みを待つ。close の途中の `session_shutdown` handler など）と、btw・skill-fork・taskflow の子や `subagentServicesCache` から外れた subagent の子の services の runtime のもの（cache が各拡張の中にあり、pi-studio から列挙できない）。
+**残るもの**: VS Code が `deactivate()` の完了を待つ時間には上限がある。extension host は終了のとき、全 extension の deactivate をまとめて約 5 秒待ち、その後に process を終える（extension ごとではなく全体の上限。VS Code の `src/vs/workbench/api/common/extHostExtensionService.ts` の `terminate` が `Promise.race([timeout(5000), extensionsDeactivated])` で待つ。2026-11-19 に VS Code の main の source で確認。VSCodium の実機では未確認）。reload のときに面の dispose と `deactivate()` のどちらが先に走るかは未確認。間に合わない MCP サーバの終了は、extension host の process の終了に任せる。子セッションの services の扱いは、下の「拡張の子の services の cache を退役させ、終了時に待つ（2026-12-26）」に記す。close の待ち（`pendingSessionCloses`）には上限を付けていない（拡張の `session_shutdown` handler が止まると `deactivate()` も止まる。7531ff4 のまま）。credential の待ちは 2 秒で切り、その後も 5 秒で process が終わるので、refresh の token の保存がそれより長くかかると login を守り切れない。`deactivate()` は `closeAllSessions()` より前に Open in Browser の chat server の `stop()` を await し（`BrowserChat.stop` は server の `close()` を上限なしで待つ）、credential の待ちはその後に始まる。credential の待ちが見ない書き込みもある: `closeAllSessions` の開始の後に始まったもの（`settled()` は呼んだ時点の書き込みを待つ。close の途中の `session_shutdown` handler など）。
 
 **回帰テスト**: `src/extension.test.ts`（activate の前の `deactivate()` は何もせずに resolve する。activate の後は `closeAllSessions` を 1 回だけ呼び、2 回目は何もしない。close が終わるまで settle しない。close が reject・同期の throw をしても resolve する）、`src/chat-panel-provider-surfaces.test.ts` の「closing every session when the extension deactivates (A6)」（面が残っていても登録済みのセッションを `quit` で閉じ、保留中の dialog を解放する。先に始まった await しない close が終わるまで settle しない）。この 7 本は、Step 5 の変更だけの状態では 6 本が落ち（activate の前の `deactivate()` の 1 本だけが通る）、この変更で通る。作成の途中の待ち（2026-10-22 の追加）は `src/chat-panel-provider-session-isolation.integration.test.ts` の「closing every session while …」の 3 本（実 SDK。作成の途中の新しいタブを待って `quit` で閉じる。services を作った後で失敗した作成を待って、その拡張の runtime を invalidate する。終わらない作成は上限まで待って返る）。62b62dd では 3 本とも落ち、この変更で通る。
 
@@ -6683,6 +6683,32 @@ manual の [推奨モデル](../manual/ja/security-shell-review.md#推奨モデ�
 - 確かめたこと: (1) happy-dom の 14 テスト（本物の `MessageEditor`、ドロップ・ファイル選択・貼り付け。A-host の 1 行を外すと「別のセッションで消える」の 1 件だけが落ちる）。(2) pi-web-ui の example アプリを CDP で操作（実のマウス入力）: 変更前は 23 件中 14 件が通り、JS dialog を 4 件（confirm 2、alert 2）観測。変更後は 23 of 23、JS dialog 0 件。(3) 変更後の VSIX を隔離 VSCodium と Edge で自己実行（sidebar・editor 面・Power access のページの計 14 操作）: 14 すべでで、枠の中の `role="alert"` の行が、期待どおりの文言・大きさを持ち・画面内で、`window.alert` の呼び出し・ console の `Ignored call` の行・JS dialog が 0 件。行の × の実クリックと、タブの + の実クリックで行が消え、元のタブに戻っても出ないことも見た。変更前の VSIX で同じドライバを流す対照では、この 14 操作すべてで行が無く、`alert()` が呼ばれ（VS Code の webview は 10 of 10 で console の `Ignored call`、ページは 4 of 4 で JS dialog）、観測器が「行あり」と「行なし」を見分けられることを示した。
 - 貼り付けの経路: 変更前の自己実行で「合成の `ClipboardEvent` が `alert()` に届かない」と見えた原因は、`message-editor` の中に textarea が 2 つあり、先頭が枠の外の `system-prompt-textarea` で、そこへ dispatch していたことだった（枠の中の textarea を選ぶと、貼り付けの経路も行を出した）。合成イベントであり、OS のクリップボードを使う実の貼り付けはしていない。
 - 確かめていないこと: OS のドラッグ（VS Code が webview の iframe を止める経路）、Restricted access のページ（Power access と同じ `webview.js` なので同じ表示になると推測している）。`CustomProviderDialog` の「必須項目が空」の行は、Save ボタンが無効の間は UI から届かないので、コードの読みだけである。保存の失敗の行は、`IDBObjectStore.put` を例外にして誘発して確かめた。
+
+## 拡張の子の services の cache を退役させ、終了時に待つ（2026-12-26）
+
+今の形は [child-sessions.md](child-sessions.md) の「per-turn コスト」と [architecture.md](architecture.md) の「window の reload と終了（A6）」。
+
+### 問題
+
+btw・skill-fork・taskflow と pi CLI の subagent は、子の services（`ModelRuntime` を持つ bundle）の cache を、それぞれの拡張の factory の中の `new Map()` に持っていた。例: skill-fork の fork が実行中に `session_start` で cache が `clear()` されると、その bundle は cache から消え、runtime に `dispose()` が呼ばれず、書き込み中の OAuth refresh（使い捨ての refresh token を使った後の、新しい token の保存）を誰も待たない。拡張の instance は reload・new・resume・fork のたびに作り直され、旧 instance の cache は `session_shutdown` の後に誰からも見えなくなる。pi の `dispose()` は main の runtime しか待たず、pi-studio の `closeAllSessions` も自分の `SubagentServicesCache` しか待たなかった。
+
+### 採用
+
+- child-session-core に `ChildServicesCache`（`Map` の派生、閉じた状態つき）と `globalThis` の退役の登録簿を足し、`SubagentServicesCache` と同じ規則を共有部品にした。4 拡張はこれを使い、`session_shutdown` の handler に入った時点で cache を閉じて全 bundle を退役させる。reason が `quit` のときだけ、credential の書き込みを子の run の停止（`stopAll`）と並べて待つ（待ちごとに最大 2 秒、見切りは promise 単位）。停止のあとにもう一度 sweep して待つ。
+- 拡張の handler は `emit` が登録順に 1 つずつ await するので、前の拡張の `stopAll`（既定で最大 31 秒）が長いと、後の拡張は VS Code の約 5 秒の上限の前に待ちを始められない。そこで `closeAllSessions` も、開始の時点で `childServicesCredentialWaits()`（開いている cache の bundle、lease 中に外れた bundle、`dispose()` した runtime の promise）を、既存の待ち（`credentialWriteWaitMs`）に加えた。
+- pi-studio の `SubagentServicesCache` は寄せなかった。window に 1 つの cache で寿命が違うので、同じ規則の実装が 2 つ残る。寄せるかは別の task で決める。
+
+### 確かめたこと
+
+- child-session-core の unit test と 4 拡張の結合 test。待ちの await を外した実装、待ちの開始を `stopAll` のあとに置いた実装、見切りを外した実装、停止後の sweep を外した実装は、それぞれ落ちる。
+- pi-studio の `closeAllSessions` の test 3 本（拡張の cache の bundle の待ち、`dispose()` した runtime の待ち、上限で切ること）。`closeAllSessions` の変更を外すと 3 本とも落ちる。
+- pi CLI の E2E（`--mode rpc`、subagent の子 → `/new` → 子 → main の prompt → stdin の終了、モデルは gpt-6.1-terra、変更前と変更後を 3 回ずつ）。終了の rc は全 6 回 0、stderr は空、`/new` の後も子と main が動いた。終了の指示から process の exit までの中央値は変更前 15 ms、変更後 17 ms。probe で変更後だけ登録簿が使われ、`new` と `quit` の handler の前後で `live` が 1 から 0 になったことを見た。
+
+### 残るもの
+
+- 実際の OAuth refresh の保存が quit の待ちに入ることは観測していない。refresh の時機を操れる fixture が無く、E2E の時点で待つ書き込みは無かった。待ちの論理と時機は unit test で見ている。
+- 待ちを始めた後に始まった書き込みと、期限切れで見切った promise が settle しない runtime のそのあとの書き込みは待たない。`closeAllSessions` の開始の後に始まったものも同じ。
+- `session_shutdown` を出さずに instance を捨てる host では、その cache の bundle が登録簿の `live` に残る。pi と pi-studio は捨てる前に必ず `session_shutdown` を出す。
 
 ## 関連ドキュメント
 

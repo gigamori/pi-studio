@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { ChildServicesCache } from "@gigamori/pi-child-session-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const config = vi.hoisted(() => new Map<string, unknown>());
@@ -778,6 +779,91 @@ describe("closing every session waits for the credential writes in progress", ()
     marks.delete(heldBundle);
 
     expect(heldRuntime.dispose).not.toHaveBeenCalled();
+  });
+
+  describe("for the child services of the extensions", () => {
+    const registryKey = Symbol.for("@gigamori/pi-child-session-core:retired-services:v1");
+
+    beforeEach(() => {
+      delete (globalThis as any)[registryKey];
+      return () => {
+        delete (globalThis as any)[registryKey];
+      };
+    });
+
+    it("waits for the runtime of a bundle in an extension's cache, before the sessions' closes finish", async () => {
+      let finishShutdown!: () => void;
+      const shutdownHandler = new Promise<void>((resolve) => {
+        finishShutdown = resolve;
+      });
+      const { provider } = await openTwoSessions(() => shutdownHandler);
+      let release!: () => void;
+      const write = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const childRuntime = { dispose: vi.fn(), settleCredentialWrites: vi.fn(() => write) };
+      new ChildServicesCache().set("child", { modelRuntime: childRuntime } as any);
+      let closed = false;
+      const closing = provider.closeAllSessions().then(() => {
+        closed = true;
+      });
+
+      await vi.waitFor(() => expect(childRuntime.settleCredentialWrites).toHaveBeenCalledTimes(1));
+      finishShutdown();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(closed).toBe(false);
+      release();
+      await closing;
+
+      expect(childRuntime.dispose).not.toHaveBeenCalled();
+    });
+
+    it("waits for the write of a child runtime an extension's cache disposed", async () => {
+      const { provider } = await openTwoSessions();
+      let release!: () => void;
+      const write = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const retiredRuntime = { dispose: vi.fn(() => write), settleCredentialWrites: vi.fn() };
+      const cache = new ChildServicesCache();
+      cache.set("child", { modelRuntime: retiredRuntime } as any);
+      cache.clear();
+      expect(retiredRuntime.dispose).toHaveBeenCalledTimes(1);
+      let closed = false;
+      const closing = provider.closeAllSessions().then(() => {
+        closed = true;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(closed).toBe(false);
+      release();
+      await closing;
+    });
+
+    it("stops waiting at the bound for a write that never finishes", async () => {
+      const { provider } = await openTwoSessions();
+      provider.credentialWriteWaitMs = 300;
+      new ChildServicesCache().set("child", {
+        modelRuntime: {
+          dispose: vi.fn(),
+          settleCredentialWrites: vi.fn(() => new Promise<void>(() => {})),
+        },
+      } as any);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        let closed = false;
+        const closing = provider.closeAllSessions().then(() => {
+          closed = true;
+        });
+        await vi.advanceTimersByTimeAsync(299);
+        expect(closed).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        await closing;
+        expect(closed).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("stops waiting for a retired child runtime's write that never finishes at the bound", async () => {

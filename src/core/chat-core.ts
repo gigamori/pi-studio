@@ -38,6 +38,7 @@ import {
 import {
   buildInheritedExtensionEntries,
   type ChildRunManager,
+  childServicesCredentialWaits,
   createChildRunManager,
   DelegationContract,
   type ExecutionProfiles,
@@ -5721,8 +5722,12 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
    * `subagentServicesCache`, and of the ones that left it while a child held them), once per
    * runtime, and for the writes of the retired child runtimes that were disposed
    * (`SubagentServicesCache.retiredWaits`): an OAuth refresh may already have spent the
-   * single-use refresh token, so stopping before the new one is saved would lose the login. Settles
-   * once the closes and that wait have both settled.
+   * single-use refresh token, so stopping before the new one is saved would lose the login. The
+   * same wait covers the child services of the extensions (btw, skill-fork, taskflow, subagent):
+   * the runtimes of the bundles in their caches and of the ones that left while a child held them,
+   * and the writes of the ones disposed (`childServicesCredentialWaits`), so it does not depend on
+   * the order in which the extensions' own shutdown handlers run. Settles once the closes and that
+   * wait have both settled.
    */
   async closeAllSessions(): Promise<void> {
     this.closingAllSessions = true;
@@ -5739,11 +5744,14 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
     for (const services of this.subagentServicesCache.values()) runtimes.add(services.modelRuntime);
     const retired = this.subagentServicesCache.retiredWaits();
     for (const runtime of retired.runtimes) runtimes.add(runtime);
+    const extensionChildren = childServicesCredentialWaits();
+    for (const runtime of extensionChildren.runtimes) runtimes.add(runtime);
     let credentialTimer: ReturnType<typeof setTimeout> | undefined;
     const credentialWrites = Promise.race([
       Promise.allSettled([
         ...[...runtimes].map(async (runtime) => runtime.settleCredentialWrites()),
         ...retired.writes,
+        ...extensionChildren.writes,
       ]),
       new Promise<void>((resolve) => {
         credentialTimer = setTimeout(resolve, this.credentialWriteWaitMs);
