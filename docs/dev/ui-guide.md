@@ -19,6 +19,8 @@ pi-web-ui が提供するもの（そのまま利用）:
 
 `setInput` は `input` イベントを出さない。steer / follow-up の Send ボタンの disabled は、`SteerUi.updateSteerDisabled` が textarea の本文から決めるので、`setInput` で入力欄を書いた側が、書いた直後に `SteerUi.refreshSendDisabled()` を呼んで更新する（`message-editor` の `updateComplete` を待ってから textarea を読む。textarea は editor の描画の後に追従するため）。`writeComposer`（`webview-entry.ts`。Restore、selector の変更、`project_list`、snapshot の後の描き直し、タブの下書き、`appendToInput`、`replaceRolePrefix`、`inject_text` が通る）は直接呼び、`Completions` と `TabsController` は任意の依存 `onInputWritten` を書いた直後に呼ぶ（entry が `steer.refreshSendDisabled()` を渡す。`steer.ts` は `completion.ts`・`tabs.ts` を import しない）。`setInput` で入力欄を書く経路を足すときも、同じ更新を呼ぶ。steer のボタンが出ていないときは何もしない。
 
+`MessageEditor` は、添付を断った理由（個数・大きさの超過、読み込みの失敗）を、入力欄の枠の中の `role="alert"` の行に出す。理由は公開の `attachmentErrors: string[]` が持つ。VS Code の webview の sandbox には `allow-modals` が無く、`window.alert` は何も表示しないので、`alert` は使わない。消えるのは、次の添付の操作（ファイルが 1 つ以上ある drop・選択・画像の貼り付け）の始まりと、行の × のときである。送信、`setInput`、`writeComposer` による書き直し、同じセッションの snapshot では消えない。webview は `<agent-interface>` を 1 つだけ持ち、タブを切り替えても同じ `MessageEditor` を使うので、`webview-entry.ts` の snapshot の処理が、表示するセッションが変わったとき（`ownerChanges` の枝）に `attachmentErrors` を空にする。元のセッションに戻っても出し直さない。
+
 自前で実装しているもの（「UI → 所在 file（クラス）」で記す）:
 
 - `slashCompletion` / `fileCompletion` — スラッシュ（`/`）・ファイル（`@`）補完 → `completion.ts`（`Completions`。slash カタログ `cmd_catalog` / `monitorTextarea` / `triggerSlashInsertion` 同梱）

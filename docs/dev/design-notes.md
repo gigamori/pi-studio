@@ -6672,6 +6672,18 @@ manual の [推奨モデル](../manual/ja/security-shell-review.md#推奨モデ�
 - 名前だけの link（`[README](README.md)`）は裸の path と同じく名前で検索するので、別の repo の file のつもりで書かれた link が workspace の同じ名前の file を開くことがある（status bar に出る）。拡張子を問わないので `[x](.env)` も開ける（VS Code の editor、Power access の card は持ち主の面。Restricted access は download の route の判定に従い、手で作った URL と同じでできることは増えない）。
 - F-007 の run A のドライバ（`checks/f007-e2e-a.driver.mjs`）の P3 の対照（Power access で L1 の `<a>` を押すと新 tab が 1 つ開く）は、L1 の href が file なら成り立たなくなった。
 
+## 添付を断った理由を入力欄の中に出す（`alert()` は VS Code の webview で見えない、確認も同じ、2026-12-26）
+
+現在形は manual の `chat.md`（File attachments）・`chat-screen.md`、[ui-guide.md](ui-guide.md) の `MessageEditor` の段落、pi-web-ui の `CHANGELOG.md` と `PROVENANCE.md`。添付の上限超過・読み込み失敗は、pi-web-ui の `MessageEditor` が `window.alert()` で知らせていた。VS Code の webview でこれが見えないことを、実機の自己実行で確かめ、理由を入力欄の枠の中に出す形に直した。
+
+- 実測（隔離した VSCodium 1.140 と Edge、変更前の VSIX）: sidebar・editor 面の webview で、ドロップとファイル入力の 9 操作すべてで `alert()` は期待どおりの文言で呼ばれ、即座に戻り、chat の frame の console に `Ignored call to 'alert()'. The document is sandboxed, and the 'allow-modals' keyword is not set.` が出た。JS dialog・Workbench の dialog や toast・新しい窓はどれも 0 件で、添付も増えなかった。Workbench の `iframe.webview` と内側の `#active-frame` の sandbox には `allow-modals` が無い。Power access のページでは同じコードの `alert()` が 4 of 4 で dialog を開いた。
+- 決めたこと（ユーザ決定）: 理由は入力欄の枠の中に出し、pi-web-ui の `window.alert()` と `window.confirm()` を使うダイアログ（`CustomProviderDialog`・`ProvidersModelsTab`・`SessionListDialog`）も、同じ理由で component の中に出す形にした。pi-studio はこれらのダイアログを使わない（pi-web-ui の example だけ）。消えるのは、次の添付の操作と × で、送信では消さない。時間でも消さない。
+- 採らなかった案: webview から host へ post して `showWarningMessage` を出す形（`close_session` の確認の前例）。ブラウザのページでは VS Code の modal が見えないので、ページ用に別の表示が要る。host の受け口と pi-web-ui への通知の差し替え口も要る。枠の中の表示は、VS Code・ページとも同じコードで見える。
+- セッションの切替で消す理由: webview は `<agent-interface>` を 1 つだけ持ち、タブを切り替えても同じ `MessageEditor` を使う。消さないと、セッション A で出た「big.bin exceeds…」が B に切り替えた後も残り、B で添付していないファイルの名前が見える。`attachments` が外から差し替えられたときに消す形は採らなかった。既定の送信の経路（`AgentInterface` が送信後に `attachments = []` を代入する）でも消えてしまい、「送信では消さない」と食い違うからである。そこで `attachmentErrors` を公開の property にし、`webview-entry.ts` の snapshot の処理が表示セッションの変更（`ownerChanges` の枝）で空にする。送信後の書き直し（`writeComposer` → `setInput`）はこの枝を通らない。
+- 確かめたこと: (1) happy-dom の 14 テスト（本物の `MessageEditor`、ドロップ・ファイル選択・貼り付け。A-host の 1 行を外すと「別のセッションで消える」の 1 件だけが落ちる）。(2) pi-web-ui の example アプリを CDP で操作（実のマウス入力）: 変更前は 23 件中 14 件が通り、JS dialog を 4 件（confirm 2、alert 2）観測。変更後は 23 of 23、JS dialog 0 件。(3) 変更後の VSIX を隔離 VSCodium と Edge で自己実行（sidebar・editor 面・Power access のページの計 14 操作）: 14 すべでで、枠の中の `role="alert"` の行が、期待どおりの文言・大きさを持ち・画面内で、`window.alert` の呼び出し・ console の `Ignored call` の行・JS dialog が 0 件。行の × の実クリックと、タブの + の実クリックで行が消え、元のタブに戻っても出ないことも見た。変更前の VSIX で同じドライバを流す対照では、この 14 操作すべてで行が無く、`alert()` が呼ばれ（VS Code の webview は 10 of 10 で console の `Ignored call`、ページは 4 of 4 で JS dialog）、観測器が「行あり」と「行なし」を見分けられることを示した。
+- 貼り付けの経路: 変更前の自己実行で「合成の `ClipboardEvent` が `alert()` に届かない」と見えた原因は、`message-editor` の中に textarea が 2 つあり、先頭が枠の外の `system-prompt-textarea` で、そこへ dispatch していたことだった（枠の中の textarea を選ぶと、貼り付けの経路も行を出した）。合成イベントであり、OS のクリップボードを使う実の貼り付けはしていない。
+- 確かめていないこと: OS のドラッグ（VS Code が webview の iframe を止める経路）、Restricted access のページ（Power access と同じ `webview.js` なので同じ表示になると推測している）。`CustomProviderDialog` の「必須項目が空」の行は、Save ボタンが無効の間は UI から届かないので、コードの読みだけである。保存の失敗の行は、`IDBObjectStore.put` を例外にして誘発して確かめた。
+
 ## 関連ドキュメント
 
 - [known-issues.md](known-issues.md) — 現在も未解決の問題・制約

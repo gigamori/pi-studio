@@ -3171,6 +3171,10 @@ function registerViewHandlers(): void {
     if (ownerChanges) {
       composingInput = false;
       paintComposer();
+      // One editor serves every tab, so the reasons it refused attachments belong to the session
+      // they came from. A send does not come through here and leaves them.
+      const editor = composerEditor();
+      if (editor) editor.attachmentErrors = [];
       const rejected = rejectedComposers.get(snap.sessionId);
       if (rejected) showComposerRejection(snap.sessionId, rejected.reason);
       else hideComposerRejection();

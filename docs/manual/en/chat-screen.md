@@ -115,6 +115,7 @@ The card at the bottom of the chat. In it:
 
 - **The text box.** The placeholder reads `Type a message...`; while a run is in progress it reads `Steer the assistant...` or `Queue follow-up...`, by the toggle described below. `Enter` sends, `Shift+Enter` starts a new line. Drag the **top edge of the card** up or down to make the box taller or shorter.
 - **Attachment tiles** above the text, one for each attached file (a preview opens when you click a tile, and its **Remove** button takes it off), and a **Drop files here** frame while you drag files over the card ([File attachments](chat.md#file-attachments)).
+- **The attachment error row** (red) between the tiles and the text, only while a file has been refused: one line for each refused file, and a × button (**Dismiss**) that takes the row away ([File attachments](chat.md#file-attachments)).
 - **The toolbar** under the text on the left: [The toolbar](#the-toolbar).
 - **The model button** at the right of the same row. It shows the id of the model; click it to open the model selector ([Choosing a model](chat.md#choosing-a-model)).
 - **The thinking-level drop-down** next to it, shown only for a model that supports thinking ([Thinking level](chat.md#thinking-level)).
