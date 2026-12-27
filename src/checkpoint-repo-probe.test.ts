@@ -243,7 +243,11 @@ const ROWS: Row[] = [
     name: "a repository git refuses to open for its owner",
     dir: () => newRepo("dubious", true),
     kind: "notRepo",
-    env: { GIT_TEST_ASSUME_DIFFERENT_OWNER: "1" },
+    env: {
+      GIT_TEST_ASSUME_DIFFERENT_OWNER: "1",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CONFIG_GLOBAL: "/dev/null",
+    },
   },
 ];
 
