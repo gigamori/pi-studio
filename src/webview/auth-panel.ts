@@ -63,9 +63,23 @@ export function openHereLink(
   return { text, open, copy };
 }
 
+/** A step of a browser page's login, as it is drawn: `openHereUrl` marks it as such. */
+interface PageStep {
+  text: string | undefined;
+  device: DeviceCodeActions | undefined;
+  openHereUrl: string;
+}
+
 export class AuthPanel {
   readonly el: HTMLDivElement;
   private curProviders: ProviderInfo[] = [];
+  /**
+   * The steps of a page's login, drawn again by every render until the login finishes: the panel
+   * is the one place a page shows a device code, and a rows refresh rebuilds it.
+   */
+  private pageSteps: PageStep[] = [];
+  /** The last and first element of the newest page step, as last drawn. */
+  private pageStepEnds: Element[] = [];
 
   constructor(private readonly deps: AuthPanelDeps) {
     this.el = document.createElement("div");
@@ -81,6 +95,7 @@ export class AuthPanel {
     this.curProviders = providers;
     this.render();
     this.el.style.display = "flex";
+    this.scrollToPageStep();
   }
 
   /**
@@ -242,6 +257,8 @@ export class AuthPanel {
       list.appendChild(row);
     }
     panel.appendChild(list);
+    for (const step of this.pageSteps)
+      this.drawStep(panel, step.text, step.device, step.openHereUrl);
 
     // No "add provider" form: v0.81.1 authenticates registered providers only
     // (built-ins plus extension `registerProvider`), so an arbitrary name has no
@@ -260,6 +277,8 @@ export class AuthPanel {
    *
    * With `openHereUrl` (a browser page's login) the host opened nothing either: the panel is
    * brought up with the URL as text and, unless `device` brings its own buttons, Open and Copy URL.
+   * The step is scrolled into view, since the provider list can fill the panel, and it is kept
+   * until the login finishes.
    */
   appendOAuthInfo(
     instructions?: string,
@@ -271,16 +290,16 @@ export class AuthPanel {
     if (bringUp && !this.el.querySelector(".pi-auth-panel")) this.render();
     const target = this.el.querySelector(".pi-auth-panel");
     if (!target) return;
-    if (!bringUp || instructions) {
-      const msg = document.createElement("div");
-      msg.className = "pi-auth-oauth-info";
-      msg.textContent = instructions ?? "Browser opened for authentication...";
-      target.appendChild(msg);
+    const text =
+      !bringUp || instructions
+        ? (instructions ?? "Browser opened for authentication...")
+        : undefined;
+    this.drawStep(target, text, device, openHereUrl);
+    if (openHereUrl !== undefined) {
+      this.pageSteps.push({ text, device, openHereUrl });
+      this.el.style.display = "flex";
+      this.scrollToPageStep();
     }
-    if (openHereUrl !== undefined) this.appendOpenHere(target, openHereUrl, device === undefined);
-    if (device && (device.offerOpen || device.offerCopy))
-      target.appendChild(this.deviceActions(device));
-    if (openHereUrl !== undefined) this.el.style.display = "flex";
     if (notOpenedUrl === undefined) return;
     const row = document.createElement("div");
     row.className = "pi-auth-oauth-info pi-auth-oauth-info--not-opened";
@@ -293,6 +312,31 @@ export class AuthPanel {
     row.appendChild(url);
     target.appendChild(row);
     this.el.style.display = "flex";
+  }
+
+  private drawStep(
+    target: Element,
+    text: string | undefined,
+    device: DeviceCodeActions | undefined,
+    openHereUrl: string | undefined,
+  ): void {
+    const start = target.childElementCount;
+    if (text !== undefined) {
+      const msg = document.createElement("div");
+      msg.className = "pi-auth-oauth-info";
+      msg.textContent = text;
+      target.appendChild(msg);
+    }
+    if (openHereUrl !== undefined) this.appendOpenHere(target, openHereUrl, device === undefined);
+    if (device && (device.offerOpen || device.offerCopy))
+      target.appendChild(this.deviceActions(device));
+    if (openHereUrl !== undefined && target.childElementCount > start)
+      this.pageStepEnds = [target.lastElementChild!, target.children[start]!];
+  }
+
+  /** The step's end first, then its start, so a step taller than the panel shows its start. */
+  private scrollToPageStep(): void {
+    for (const el of this.pageStepEnds) el.scrollIntoView({ block: "nearest" });
   }
 
   private appendOpenHere(target: Element, url: string, withButtons: boolean): void {
@@ -351,6 +395,8 @@ export class AuthPanel {
    * cancellation — clear the transient UI without an error banner.
    */
   finalizeLogin(data: { ok: boolean; error?: string }): void {
+    this.pageSteps = [];
+    this.pageStepEnds = [];
     this.el.querySelectorAll(".pi-auth-oauth-info").forEach((n) => n.remove());
     if (!data.ok && data.error) this.deps.onError(`Login failed: ${data.error}`);
   }

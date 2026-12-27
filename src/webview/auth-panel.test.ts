@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthPanel } from "./auth-panel.ts";
 import type { HostBoundMsg, ProviderInfo } from "./protocol.ts";
 
@@ -565,6 +565,157 @@ describe("AuthPanel — a browser page's login (openHere)", () => {
     panel.finalizeLogin({ ok: true });
 
     expect(panel.el.querySelectorAll(".pi-auth-oauth-info")).toHaveLength(0);
+  });
+});
+
+describe("AuthPanel — a browser page's step across redraws", () => {
+  const url = "https://provider.test/device";
+  const device = { url, userCode: "ABCD-1234", offerOpen: true, offerCopy: true };
+  const row: ProviderInfo = {
+    provider: "example-oauth",
+    authType: "none",
+    oauthAvailable: true,
+    apiKeyAvailable: false,
+    removable: false,
+    configurable: false,
+    unresolved: false,
+  };
+
+  function drawn() {
+    const made = setup();
+    made.panel.open([row]);
+    made.panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device, url);
+    return made;
+  }
+
+  function expectStepOnce(panel: AuthPanel) {
+    expect(panel.el.querySelectorAll(".pi-auth-oauth-url")).toHaveLength(1);
+    expect(panel.el.querySelectorAll(".pi-auth-oauth-info")).toHaveLength(3);
+    expect(panel.el.textContent).toContain("Enter code: ABCD-1234");
+    expect(btn(panel.el, "Open browser")).toBeDefined();
+    expect(btn(panel.el, "Copy code")).toBeDefined();
+  }
+
+  it("keeps the step through a rows refresh", () => {
+    const { panel, posts } = drawn();
+
+    panel.refresh([row]);
+    panel.refresh([row]);
+
+    expectStepOnce(panel);
+    btn(panel.el, "Open browser")!.click();
+    expect(posts).toEqual([{ kind: "open_external", url }]);
+  });
+
+  it("keeps the step through closing and opening the panel", () => {
+    const { panel } = drawn();
+
+    panel.close();
+    panel.open([row]);
+
+    expectStepOnce(panel);
+  });
+
+  it("does not show a closed panel on a rows refresh", () => {
+    const { panel } = drawn();
+    panel.close();
+
+    panel.refresh([row]);
+
+    expect(panel.el.style.display).toBe("none");
+  });
+
+  it("does not draw the step again once the login has finished", () => {
+    const { panel } = drawn();
+
+    panel.finalizeLogin({ ok: false });
+    panel.refresh([row]);
+    panel.open([row]);
+
+    expect(panel.el.querySelectorAll(".pi-auth-oauth-info")).toHaveLength(0);
+  });
+
+  it("does not keep a VS Code face's step", () => {
+    const { panel } = setup();
+    panel.open([row]);
+    panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device);
+
+    panel.refresh([row]);
+
+    expect(panel.el.querySelectorAll(".pi-auth-oauth-info")).toHaveLength(0);
+  });
+});
+
+describe("AuthPanel — scrolling to a browser page's step", () => {
+  const url = "https://provider.test/device";
+  const device = { url, userCode: "ABCD-1234", offerOpen: true, offerCopy: true };
+  let scrolled: { text: string; display: string; options: unknown }[] = [];
+
+  function watched() {
+    const made = setup();
+    scrolled = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+      this: Element,
+      options?: unknown,
+    ) {
+      scrolled.push({
+        text: this.textContent ?? "",
+        display: made.panel.el.style.display,
+        options,
+      });
+    });
+    return made;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("scrolls to the step's end and then its start, once the panel is shown", () => {
+    const { panel } = watched();
+
+    panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device, url);
+
+    expect(scrolled).toEqual([
+      { text: "Open browserCopy code", display: "flex", options: { block: "nearest" } },
+      { text: "Enter code: ABCD-1234", display: "flex", options: { block: "nearest" } },
+    ]);
+  });
+
+  it("scrolls to the step again when the panel is opened, not on a rows refresh", () => {
+    const { panel } = watched();
+    panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device, url);
+    panel.close();
+    scrolled = [];
+
+    panel.refresh([]);
+    expect(scrolled).toEqual([]);
+    panel.open([]);
+
+    expect(scrolled.map((s) => [s.text, s.display])).toEqual([
+      ["Open browserCopy code", "flex"],
+      ["Enter code: ABCD-1234", "flex"],
+    ]);
+  });
+
+  it("does not scroll after the login has finished", () => {
+    const { panel } = watched();
+    panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device, url);
+    panel.finalizeLogin({ ok: true });
+    scrolled = [];
+
+    panel.open([]);
+
+    expect(scrolled).toEqual([]);
+  });
+
+  it("does not scroll for a VS Code face's step", () => {
+    const { panel } = watched();
+    panel.open([]);
+
+    panel.appendOAuthInfo("Enter code: ABCD-1234", undefined, device);
+    panel.appendOAuthInfo(undefined, "file:///etc/passwd");
+    panel.open([]);
+
+    expect(scrolled).toEqual([]);
   });
 });
 
