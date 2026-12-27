@@ -470,7 +470,7 @@ describe("the built-in llama.cpp extension against a stub llama.cpp server", () 
       });
       await vi.waitFor(() => expect(host.opened()).toHaveLength(1), wait);
       const overlayId = host.opened()[0]!.overlayId;
-      await vi.waitFor(() => expect(host.screen()).toContain("llama.cpp models"), wait);
+      await vi.waitFor(() => expect(host.screen()).toContain("Download model"), wait);
       const first = host.screen();
       for (const id of ["preset-a", "decider", "models-dir-b", "org/repo:Q4_K_M", "org/dup:Q4"]) {
         expect(first).toContain(id);
