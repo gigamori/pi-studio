@@ -75,7 +75,7 @@ const { CheckpointManager } = await import("./checkpoint-manager.ts");
 const { runWithOrigin } = await import("./core/origin-context.ts");
 const { permissionGateExtension } = await import("./extensions/permission-gate.ts");
 const { handoffExtension } = await import("./extensions/handoff.ts");
-const { createExtensionUIContext: realExtensionUIContext } = await vi.importActual<
+const { createExtensionUIContext: realExtensionUIContext, withDialogLink } = await vi.importActual<
   typeof import("./extension-ui-context.ts")
 >("./extension-ui-context.ts");
 
@@ -688,6 +688,16 @@ describe("buildSessionUiContext dialog label", () => {
       postMessage.mock.calls.map((call: any[]) => call[0]).filter((m: any) => m.kind === kind);
     return { ui, confirms: () => posted("confirm"), inputs: () => posted("input") };
   }
+
+  it("puts the link given with an input dialog on what the face gets", async () => {
+    const { ui, inputs } = mount("Link demo");
+    const url = "https://auth.example.com/authorize";
+
+    void ui.input("Paste the URL", undefined, withDialogLink(undefined, url));
+
+    await vi.waitFor(() => expect(inputs()).toHaveLength(1));
+    expect(inputs()[0]).toMatchObject({ message: "[Link demo] Paste the URL", link: { url } });
+  });
 
   it.each([
     ["a named session", "Gate demo", "Gate demo"],

@@ -138,6 +138,29 @@ describe("the URL opener and the face that started the sign-in", () => {
     expect(opened).toEqual([URL_HERE]);
   });
 
+  const TOO_LONG = `${URL_HERE}&pad=${"a".repeat(8192)}`;
+
+  it("neither opens nor leaves to the page a URL too long for a link, and says so", () => {
+    const openUrl = sessionOpenUrl();
+
+    const left = runWithOrigin(page, () => openUrl(TOO_LONG));
+
+    expect(left).toBe(false);
+    expect(opened).toEqual([]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("8192");
+  });
+
+  it("opens a URL too long for a link from a face of VS Code", () => {
+    const openUrl = sessionOpenUrl();
+
+    const left = runWithOrigin(vsCode, () => openUrl(TOO_LONG));
+
+    expect(left).toBe(false);
+    expect(opened).toEqual([TOO_LONG]);
+    expect(warnings).toEqual([]);
+  });
+
   it("does not leave a URL that is not http or https to the page, and says so", () => {
     const openUrl = sessionOpenUrl();
 

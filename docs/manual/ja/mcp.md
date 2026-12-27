@@ -67,7 +67,7 @@ stdio サーバのコマンドは、サーバが起動した時点で、**確認
 
 - サーバはセッション開始時にバックグラウンドで接続する。最初のプロンプトは `direct` の tool を持つサーバを最大 10 秒待つ。tool は接続後に現れる。
 - チャットのタブは、それぞれ自分でサーバに接続する。接続するのはそのタブのセッションを読み込んだとき（新しいタブ、または復元したタブに切り替えたとき）で、タブを閉じたときか、ウィンドウの最後のチャットビューを閉じたときに切断する。読み込んだタブが複数あると、stdio サーバはタブごとに 1 つずつ動く。
-- 引数なしの `/mcp` はマネージャを開く（[マネージャ](#マネージャ) を参照）。`/mcp login <server>`・`/mcp logout <server>`・`/mcp reconnect <server>` はマネージャを使わず 1 つのサーバに対して動く。OAuth のサインインはブラウザを開き（認可 URL が `http` か `https` のときだけ。ほかの scheme は開かず、警告を出す）、認可 URL を通知に表示し、ブラウザのリダイレクト先の URL を入力ダイアログで尋ねる（ブラウザが別のマシンで動いているときは、その URL を貼り付ける）。Power access のページから始めたサインインでは、この PC のブラウザは開きません（[Power access のページからサインインする](#power-access-のページからサインインする)）。OAuth の credential は `<agentDir>/mcp-auth.json` に保存され、pi CLI と同じ file を使う。サーバのログは `<agentDir>/mcp.log` に書かれる。
+- 引数なしの `/mcp` はマネージャを開く（[マネージャ](#マネージャ) を参照）。`/mcp login <server>`・`/mcp logout <server>`・`/mcp reconnect <server>` はマネージャを使わず 1 つのサーバに対して動く。OAuth のサインインはブラウザを開き（認可 URL が `http` か `https` のときだけ。ほかの scheme は開かず、警告を出す）、認可 URL を通知に表示し、ブラウザのリダイレクト先の URL を入力ダイアログで尋ねる（ブラウザが別のマシンで動いているときは、その URL を貼り付ける）。Power access のページから始めたサインインでは、この PC のブラウザは開かない（[Power access のページからサインインする](#power-access-のページからサインインする)）。OAuth の credential は `<agentDir>/mcp-auth.json` に保存され、pi CLI と同じ file を使う。サーバのログは `<agentDir>/mcp.log` に書かれる。
 - resource を持つサーバがあると、tool `list_mcp_resources`・`list_mcp_resource_templates`・`read_mcp_resource` が加わる。
 - tool がモデルに返す text からは ANSI のエスケープ列と制御文字を除く（TAB・LF・CR は残す）。MCP の tool を呼ぶ別の tool が text の代わりに受け取る `structuredContent` の文字列と object の key からも除く。20 KB を超える text は中央を省いてモデルに渡し、全文は一時 file に保存する。保存した file は除去の対象外。緩和策であり防御境界ではない。
 - stdio サーバには、短い環境変数の一覧と設定の `env` だけを渡す: Windows は `APPDATA`・`HOMEDRIVE`・`HOMEPATH`・`LOCALAPPDATA`・`PATH`・`PROCESSOR_ARCHITECTURE`・`SYSTEMDRIVE`・`SYSTEMROOT`・`TEMP`・`USERNAME`・`USERPROFILE`・`PROGRAMFILES`、それ以外は `HOME`・`LOGNAME`・`PATH`・`SHELL`・`TERM`・`USER`。Windows では OS が `LOGONSERVER`・`USERDOMAIN`・`WINDIR` も子プロセスに渡す。pi CLI は環境変数をすべて渡すので、CLI で動くサーバが Pi Studio では変数不足で動かないことがある。その変数をサーバの `env` に足す。
@@ -101,9 +101,13 @@ exposure と有効・無効の変更は、`/reload` なしで、操作したタ�
 - **`/mcp login <server>`** は、戻り先の URL を待つダイアログを出します。ダイアログにはサインインの URL と、**Open**・**Copy URL** も出ます。別の端末からはこちらを使ってください。貼り付け先が普通の入力欄です。ダイアログはそのセッションを表示するすべての画面に出て、VS Code で **Open** を押すと、この PC のブラウザが開きます。
 - **マネージャ**（`/mcp` の後に **Sign in**）は、画面にサインインの URL をリンクとして出します。
 
-承認すると、ブラウザはこの PC のアドレス（`http://127.0.0.1:…/callback?…`）へ移ります。この PC のブラウザなら、サインインはそのまま完了します。別の端末ではそのアドレスは開けません。ブラウザのアドレス欄からコピーして、サインインの入力欄に貼り、Enter を押します。貼ったアドレスは認可コードを含んでページの接続を流れるので、別の端末からは `https` の origin を使ってください（[security-browser-access.md](security-browser-access.md#browser-access-power-access)）。
+承認すると、ブラウザはこの PC のアドレス（`http://127.0.0.1:…/callback?…`）へ移ります。この PC のブラウザなら、サインインはそのまま完了します。別の端末ではそのアドレスは開けません。ブラウザのアドレス欄からコピーして、サインインの入力欄に貼り、Enter を押します。貼ったアドレスは認可コードを含んでページの接続を流れるので、別の端末からは `https` の origin を使ってください（[security-browser-access.md](security-browser-access.md#caddy証明書ネットワーク)）。
 
 サインインが待つのは 5 分です。過ぎると、ダイアログが開いたままでも失敗して通知が出ます。もう一度実行してください。
+
+**再読み込みと接続の切断。** `/mcp login` が答えを待っている間にページを再読み込みするか接続が切れると、ほかにチャットの画面（VS Code のチャットのパネル、ほかのページ）が開いていなければ、サインインは取り消されます。「Sign-in cancelled.」の通知は、ページではなく VS Code に出ます。もう一度実行してください。ほかの画面が開いている間はサインインは待ち続け、ダイアログはそのセッションを表示する画面に出し直されます。マネージャのサインイン画面は、ページを再読み込みすると閉じます。`/mcp` を開き直して **Sign in** を選んでください。
+
+8192 文字を超えるサインインの URL はリンクにならず、PC でも開きません。その旨の警告が出ます。
 
 ## tool_search
 
@@ -129,4 +133,4 @@ exposure と有効・無効の変更は、`/reload` なしで、操作したタ�
 - **サーバは `connected` なのに、モデルがそのツールを呼ばない。** `/mcp` で exposure を確かめます。`codemode` のサーバのツールは `codemode` ツールからだけ呼ばれ、それには `pi.codemode.enabled` が要ります（[codemode.md](codemode.md#トラブルシューティング)）。`deferred` のサーバのツールは、モデルが `tool_search` で読み込みます。
 - **`settings.json` の `-builtin:mcp` で MCP が止まらない。** Pi Studio では `pi.mcp.enabled` だけが決めます（[動作](#動作)）。その設定を off にしてください。
 - **サブエージェントがサーバのツールを呼べない。** 子が MCP を得られるのは `pi.mcp.enableInChildSessions` のときだけで、`tools:` を宣言した子は既定で得られません（[子セッション](#子セッション)）。
-- **サインイン画面で URL を copy できない。** 既知の制約: この画面には copy のキーがありません。hint は "to copy" と出ますがキー名が空で、Ctrl+X は何も起こしません。文字を選択していないとき、Ctrl+C は copy ではなく、Esc と同じサインインの cancel になります（overlay の中の文字を選択しているときは、選択範囲の copy になります）。URL は overlay の幅で強制的に折り返されるため、マウスで範囲選択して copy してもきれいな URL になりません。影響があるのはブラウザが開かなかったときだけで、その場合は `/mcp login <server>` が通知に URL を表示します。
+- **サインイン画面で URL を copy できない。** 既知の制約: この画面には copy のキーがありません。hint は "to copy" と出ますがキー名が空で、Ctrl+X は何も起こしません。文字を選択していないとき、Ctrl+C は copy ではなく、Esc と同じサインインの cancel になります（overlay の中の文字を選択しているときは、選択範囲の copy になります）。URL は overlay の幅で強制的に折り返されるため、マウスで範囲選択して copy してもきれいな URL になりません。影響があるのは URL を copy する必要があるとき（ブラウザが開かなかったときなど）だけです。`/mcp login <server>` は URL を通知に表示し、Power access のページからは、ダイアログにも **Copy URL** と一緒に表示します。

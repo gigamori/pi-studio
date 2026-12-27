@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { platform } from "../core/platform.ts";
 import { currentOrigin } from "../core/origin-context.ts";
+import { MAX_EXTERNAL_URL_LENGTH, openableExternalUrl } from "../webview/external-url.ts";
 import { claudeAgentSdkSource } from "../claude-agent-sdk/source.ts";
 import { createTodolistExtension, type SaveFn } from "@gigamori/pi-todolist";
 import { createRoleModeExtension } from "@gigamori/pi-role-mode";
@@ -137,7 +138,8 @@ export function createBuiltinExtensionEntry(
  *
  * Work a browser page started (Power access) does not open it on the PC: it returns true, and the
  * page's user opens it from the link the sign-in shows. It reads `fromBrowser`, so the URL stays the
- * page's after the page has moved to another session. Not in Restricted access (`sharedHost`).
+ * page's after the page has moved to another session. Not in Restricted access (`sharedHost`). A URL
+ * the page could not make a link of (`openableExternalUrl`) is not opened either, and said so.
  */
 function openExternalUrl(url: string, sharedHost: boolean): boolean {
   let protocol: string | undefined;
@@ -153,7 +155,14 @@ function openExternalUrl(url: string, sharedHost: boolean): boolean {
     );
     return false;
   }
-  if (!sharedHost && currentOrigin()?.fromBrowser) return true;
+  if (!sharedHost && currentOrigin()?.fromBrowser) {
+    if (openableExternalUrl(url) !== undefined) return true;
+    platform().ui.notify(
+      "warning",
+      `MCP sign-in: no link for the sign-in URL: it is longer than ${MAX_EXTERNAL_URL_LENGTH} characters or not safe to open.`,
+    );
+    return false;
+  }
   void platform().env.openExternal(url);
   return false;
 }

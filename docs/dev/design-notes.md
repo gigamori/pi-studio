@@ -6944,6 +6944,7 @@ Power access のページから `/mcp` や `/mcp login` でサインインを始
 - 判定は `openExternalUrl` の 1 か所に置き、`currentOrigin().fromBrowser` を読む。上流の `openUrl` は URL しか渡さないので、入口で起点を決めて引数で渡す形は取れない。`browserOriginFace()` は使わない: ページが別のセッションへ移った後も、ページが始めたサインインのままにする。
 - `/mcp login` は、入力ダイアログに URL と Open・Copy URL を出す（利用者の決定）。
 - コールバックと 5 分の時間切れは変えていない。
+- ページがリンクにできない URL（8192 文字超など）は、PC で開くに戻さず、警告する。provider の login と同じ扱いにする。
 
 採らなかった案:
 
