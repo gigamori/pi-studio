@@ -103,7 +103,7 @@ When you start a sign-in from a [Power access](browser-access.md) page, the brow
 
 After you approve, the browser goes to an address of this PC (`http://127.0.0.1:…/callback?…`). In a browser on this PC the sign-in completes by itself. On another device that address does not load: copy it from the browser's address bar, paste it into the input of the sign-in, and press Enter. The pasted address carries the authorization code over the page's connection, so from another device use an `https` origin ([security-browser-access.md](security-browser-access.md#caddy-certificates-and-the-network)).
 
-The sign-in waits 5 minutes. After that it fails with a notice, also while the dialog is open; run it again.
+The sign-in waits 5 minutes, and then fails, also while the dialog or the sign-in screen is open. `/mcp login` says so in a notice. The manager gives no notice and shows the error in the server's menu. Run it again.
 
 **Reloading or losing the connection.** While `/mcp login` waits, a reload or a lost connection of the page cancels the sign-in when no other chat view is open (no chat panel of VS Code and no other page). The notice "Sign-in cancelled." then appears in VS Code, not in the page; run the command again. While another view is open, the sign-in keeps waiting, and the dialog comes back on a view that shows the session. A reloaded page does not get the result notice: `/mcp` shows whether the server is connected. The sign-in screen of the manager closes when the page is reloaded; open `/mcp` and choose **Sign in** again.
 
