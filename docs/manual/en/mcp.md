@@ -105,7 +105,7 @@ After you approve, the browser goes to an address of this PC (`http://127.0.0.1:
 
 The sign-in waits 5 minutes. After that it fails with a notice, also while the dialog is open; run it again.
 
-**Reloading or losing the connection.** While `/mcp login` waits, a reload or a lost connection of the page cancels the sign-in when no other chat view is open (no chat panel of VS Code and no other page). The notice "Sign-in cancelled." then appears in VS Code, not in the page; run the command again. While another view is open, the sign-in keeps waiting, and the dialog comes back on a view that shows the session. The sign-in screen of the manager closes when the page is reloaded; open `/mcp` and choose **Sign in** again.
+**Reloading or losing the connection.** While `/mcp login` waits, a reload or a lost connection of the page cancels the sign-in when no other chat view is open (no chat panel of VS Code and no other page). The notice "Sign-in cancelled." then appears in VS Code, not in the page; run the command again. While another view is open, the sign-in keeps waiting, and the dialog comes back on a view that shows the session. A reloaded page does not get the result notice: `/mcp` shows whether the server is connected. The sign-in screen of the manager closes when the page is reloaded; open `/mcp` and choose **Sign in** again.
 
 A sign-in URL longer than 8192 characters gets no link and is not opened on the PC either; a warning says so.
 
