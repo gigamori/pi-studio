@@ -48,7 +48,7 @@ const DIRECTIVE =
  * constraint written here misleads it exactly as one in a test would.
  */
 const CONFIG_FILE =
-  /(^|\/)(vitest(\.[a-z0-9-]+)?\.config\.[cm]?[jt]s|conftest\.py|test-setup\.[cm]?[jt]s)$/;
+  /(^|\/)(vitest(\.[a-z0-9-]+)?\.config\.[cm]?[jt]s|conftest\.py|test-setup(-[a-z0-9-]+)?\.[cm]?[jt]s)$/;
 
 /*
  * The only comment a config file may carry. A fixed template, not a judgement

@@ -18,7 +18,7 @@ export default defineConfig({
     },
   },
   test: {
-    setupFiles: ["./src/test-setup.ts"],
+    setupFiles: ["./src/test-setup.ts", "./src/test-setup-agent-dir.ts"],
     // See docs/dev/test-constraints.md, "At the default worker count the real-git test files slow each other past their limits".
     maxWorkers: 8,
   },

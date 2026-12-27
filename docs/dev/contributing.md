@@ -163,7 +163,7 @@ The reason is that an LLM agent reads a comment in a test as an assertion of fac
 - The intent behind a **counter-intuitive assertion** — the reason an agent would otherwise call it a bug and "fix" it — goes into the assertion message: `expect(actual, "…").toBe(…)`. It is printed on failure, so a wrong one becomes visible.
 - Everything else is deleted. A test that cannot survive the removal of its comments has no defined contract; delete it and regenerate it when it is actually needed.
 
-The runner's own configuration (`vitest.config.ts`, `vitest.eval.config.ts`, `src/test-setup.ts`) is covered by the same gate, with one difference: the only comment it may carry is a pointer of the exact form `See <path>.md, "<heading>".` The named file must exist. Anything else — run instructions, rationale, a second sentence — belongs in a document, because a comment wide enough to explain something is wide enough to restate a constraint, and then the constraint has two homes that drift.
+The runner's own configuration (`vitest.config.ts`, `vitest.eval.config.ts`, `src/test-setup.ts`, `src/test-setup-agent-dir.ts`) is covered by the same gate, with one difference: the only comment it may carry is a pointer of the exact form `See <path>.md, "<heading>".` The named file must exist. Anything else — run instructions, rationale, a second sentence — belongs in a document, because a comment wide enough to explain something is wide enough to restate a constraint, and then the constraint has two homes that drift.
 
 ### Running the sampling eval harness
 

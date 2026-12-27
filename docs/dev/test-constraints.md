@@ -1278,9 +1278,33 @@ are read at call time, not at import time, and not only by the SDK — the
 extension's own session-list code reads `process.env` directly, so mocking the
 SDK does not neutralize them. A developer machine that exports any of the three
 silently sends tests down a different code path, or points them at a real
-`~/.pi/agent`. `src/test-setup.ts` deletes all three so "unset" is the baseline;
-tests that exercise the env-set behaviour set and restore the variable
-themselves.
+`~/.pi/agent`. `src/test-setup.ts` deletes all three, so no test sees the
+machine's values. In the eval config "unset" is then the baseline for all three;
+in the default suite `$PI_CODING_AGENT_DIR` gets a value of its own (next
+section). Tests that need another value, or none, set or delete the variable and
+put back the value they found.
+
+### The default suite gives each test file its own agent directory
+
+With `$PI_CODING_AGENT_DIR` unset, `getAgentDir()` is `.pi/agent` under the real
+home, and product code that a test runs without pointing it elsewhere writes
+there: a `ChatPanelProvider` that builds its session settings rewrites
+`settings.json`, dropping `shellPath` while the VS Code setting is empty, and the
+auth, model, trust and Open in Browser code create files and lock directories.
+`src/test-setup-agent-dir.ts` sets the variable to a new directory under
+`os.tmpdir()` before each test file and removes the directory after it. It also
+fails a test file that ends with another value in the variable, because whatever
+runs after that point would use the real directory.
+
+Only `vitest.config.ts` lists that file. `vitest.eval.config.ts` does not: its
+harnesses read the real `auth.json` and `models-store.json`.
+
+`HOME` and `USERPROFILE` keep their real values. pi's
+`hasTrustRequiringProjectResources` (`trust-manager.ts`) walks up from the
+working directory and counts every `.agents/skills` it meets as a project
+resource, except the one of the current home. On Windows `os.tmpdir()` is below
+the user's home, so with the home moved, every fixture there sits under a
+`~/.agents/skills` that is no longer the exception, on a machine that has one.
 
 ### A fixture under `os.tmpdir()` can have an ancestor that holds `_projects/_state`
 

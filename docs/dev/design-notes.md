@@ -2,6 +2,32 @@
 
 設計判断の記録・解決済み問題の経緯・実装時に踏んだ罠のアーカイブ。**現在も未解決の問題・制約は [known-issues.md](known-issues.md)**、機能追加の手順は [extending.md](extending.md) を参照。本書の各節は「なぜ今の実装がこうなっているか」を将来の変更時に参照するためのもの。
 
+## 通常の test の agent dir を test file ごとの tmp にする（2026-12-27）
+
+今の形は [test-constraints.md](test-constraints.md) の「The default suite gives each test file its own agent directory」。
+
+**問題**: `src/test-setup.ts` は 3 つの環境変数を消すだけなので、agent dir を自分で向けない test の `getAgentDir()` は実の `~/.pi/agent` になる。home を偽の dir に向けて全件を流し、次の書き込みを確かめた（pi-studio `44a9c27`）。
+
+- `settings.json` の書き直し（`chat-panel-provider-settings-host.test.ts`）。`shellPath` が消える
+- 無い時の `auth.json`・`models-store.json`（同上）と `open-in-browser/access-key`（`extension.test.ts`）の作成
+- `trust.json.lock` などの lock の作成と削除
+
+### 決定
+
+- `vitest.config.ts` だけが読む setup file が、test file ごとの tmp を `PI_CODING_AGENT_DIR` に置く
+- file の終わりに変数が別の値なら、その file を落とす。消したままの file があると、その後に走る処理がまた実の dir に届くため
+
+### 退けた案
+
+- **`HOME`・`USERPROFILE` を tmp に移す**: 129 件（7 file）が落ちた。Windows の `os.tmpdir()` は実の home の下にあるので、祖先をたどる pi の信頼の判定が、移した後の home のものではなくなった実の `~/.agents/skills` をプロジェクトの資源に数える。`.agents` を置かない配置では全 file が通った
+- **`test-setup.ts` に直接入れる**: eval の config も読むので、eval が実の `auth.json`・`models-store.json` を読めなくなる（source からの判断。eval は課金するので流していない）
+- **書き込む test だけを直す**: 後から足す test が同じ形で書いても気づけない
+
+### 残るもの
+
+- `homedir()` から直接パスを組む code は、この隔離の外にある
+- `pi-studio-web-host` の `src/test-setup.ts` は同じ形だが、偽の home で全件を流して書き込みが無かったので変えていない
+
 ## Power access のページから provider にログインできるようにした（2026-12-27）
 
 今の形は manual の [authentication.md](../manual/en/authentication.md#signing-in-from-a-power-access-page)、[ui-guide.md](ui-guide.md) の `authOverlay`、[architecture.md](architecture.md) の `policy.ts` の項。受容した制約と未修正の点は [known-issues.md](known-issues.md) の「ブラウザで開く」の節。設計は 保守者の内部記録「power-access-login」。
