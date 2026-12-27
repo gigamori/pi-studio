@@ -109,6 +109,8 @@ Pi Studio は、シェルコマンドを実行し拡張を読み込めるエー�
 
 **対処**: `pi.oauth.callbackHost` に `::` を設定して両スタックで待ち受け、ログインをやり直します。user 設定（Remote ではリモート側の user 設定）に書いてください。この設定は machine-only なので、workspace の `.vscode/settings.json` の値は効きません。`::`（および `0.0.0.0`）はログイン中に限り LAN からもコールバックポートに到達可能になる点に注意してください。
 
+**別の端末の Power access のページからの場合**: この症状は想定どおりで、`pi.oauth.callbackHost` は役に立ちません。プロバイダはその端末のブラウザを `localhost` に戻しますが、それはこの PC ではなく端末自身です。ブラウザが最後に表示したアドレス（またはコード）をダイアログに貼るか、プロバイダが対応していればデバイスコードを使ってください（[authentication.md](authentication.md#power-access-のページからサインインする)）。
+
 ### VSIX 再インストール後の動作がおかしい
 
 `.vsix` の再インストール後は VS Code のリロード（**Developer: Reload Window**）が必要。

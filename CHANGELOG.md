@@ -2,6 +2,10 @@
 
 All notable changes to Pi Studio are listed here, newest first.
 
+## [Unreleased]
+
+- Browser Access: a Power access page can sign in to and out of providers, with OAuth or an API key, also from another device (paste the address or code from the sign-in, or use a device code). See [Signing in from a Power access page](docs/manual/en/authentication.md#signing-in-from-a-power-access-page).
+
 ## 0.1.0 (pre-release)
 
 The first public release. It is published as a pre-release.

@@ -393,6 +393,10 @@ VS Code・別リポジトリの Web ホスト・pi CLI は `~/.pi/agent` を loc
 設計は 保守者の内部記録「browser-chat-in-extension-design」。利用者に見えるものは [browser-access.md](../manual/en/browser-access.md#troubleshooting) にも書いた。
 
 - Remote では使えない（D13）。転送されたポートでは Host の検査が合わない。
+- ページの provider の login が答えを待っている間に、ページが開いている唯一の面で再読み込みすると、login は取り消される（受容。確認日 2026-12-27。実機は再読み込みで観測し、接続の切断はソースからの推論）。面が 1 つも無くなると保留中の dialog を取り消す規則（`onLastSurfaceGone`）に従う。利用者向けの案内は manual の [authentication.md](../manual/en/authentication.md#signing-in-from-a-power-access-page)。
+- ページの login の結果は、login を始めた面にだけ届く。再読み込みしたページは別の面なので、`auth_done` も成功・失敗の notice も受け取らない（受容。確認日 2026-12-27）。
+- 別の login に取って代わられた login が model の refresh で止まっていて、遅れて `auth_done` を送ると、新しい login の panel の step も消える（未修正。確認日 2026-12-27。ソースからの推論）。`auth_done` は login の id を持たない。撤去の条件は、`auth_done` で login を見分けること。
+- ページの device code の login で provider の URL を断ったとき、その step は scroll して見せず、panel の描き直しで消える（未修正。確認日 2026-12-27。ソースからの推論で、そういう URL を出す provider が要る）。断った警告の notice はページに出る。
 - VS Code の面から始めた実行の通知は、ページに出ない。ページから始めた実行の通知は、そのページにだけ出る（D10）。
 - ページから打った `/handoff` の完了通知（Handoff ready）は、ページではなく VS Code に出る。ページが新しいセッションへ移った後に出る通知は、origin のセッションを表示するページへ振る規則に当たらないため（ソースからの推論。確認日 2026-11-18）。
 - `withSession` を渡さない拡張の `ctx.newSession` では、ページは追従しない（D11）。editor の面と同じ。

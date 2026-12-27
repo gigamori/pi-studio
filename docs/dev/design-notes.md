@@ -2,6 +2,56 @@
 
 設計判断の記録・解決済み問題の経緯・実装時に踏んだ罠のアーカイブ。**現在も未解決の問題・制約は [known-issues.md](known-issues.md)**、機能追加の手順は [extending.md](extending.md) を参照。本書の各節は「なぜ今の実装がこうなっているか」を将来の変更時に参照するためのもの。
 
+## Power access のページから provider にログインできるようにした（2026-12-27）
+
+今の形は manual の [authentication.md](../manual/en/authentication.md#signing-in-from-a-power-access-page)、[ui-guide.md](ui-guide.md) の `authOverlay`、[architecture.md](architecture.md) の `policy.ts` の項。受容した制約と未修正の点は [known-issues.md](known-issues.md) の「ブラウザで開く」の節。設計は 保守者の内部記録「power-access-login」。
+
+**背景**: ページは provider の login の route とコマンドを、「Web から使う場面がない」として断っていた。別の端末からの OAuth とキーの入力が要るようになった。許可だけを足した試験用の build では、ページに届くのは入力の dialog だけで、panel・OAuth の案内・結果は VS Code の面に出るか捨てられ、方式の選択は QuickPick、認可の URL は PC のブラウザに出ていた。
+
+### 決定
+
+- **D1**: 許可は拡張専用の集合に足す。別リポジトリの Web ホストと Restricted access は拒否のまま。panel の「Configure…」（`providers_open`）は拒否のまま。Logout と Remove を許すのは利用者の決定。
+- **D2**: ページの起点（面とセッション）は `ChatPanelProvider` の 6 つの入口で `currentOrigin().fromBrowser` から決め、controller へ引数で渡して操作の間固定する。controller は `currentOrigin()` を読まない。
+- **D3**: panel を開く push・`oauth_browser`・`auth_done` はそのページだけに、行の更新はそのページと `activeSurface` に送る。
+- **D4**: 入力は起点のセッションに出し、`select` は QuickPick でなくページの picker にする。
+- **D5**: ページの login では PC のブラウザを開かず、URL をページに渡して端末で開かせる。貼り付けの dialog が panel を隠すので、同じ URL を dialog にも出す。
+- **D6**: コールバックのサーバは変えない。別の端末では貼り付けか device code で完了する。
+- **D7**: login の中の VS Code の通知はページの notice にし、成功の notice を足す。
+- **D8**: login の枠は 1 つのままで、ページと VS Code は互いの login を取り消す。
+- **D9**: 新しい設定は足さない。Power access のページは、すでにエージェントの write tool で `auth.json` を書ける範囲にある。
+- **D10**: ページの `auth_login`・`remove_key`・`oauth_stop` の値は、controller の前で形を確かめる。
+
+### 退けた案
+
+- controller が `currentOrigin()` を自分で読む: 依存が外から見えず、途中の push で読み直すと起点の固定と食い違う。
+- ChatCore の抽象の signature に origin を足す: 別リポジトリの override に波及する。override の中で決めれば足りる。
+- ページ発かどうかを `browserOriginFace()` で決める: ページが途中で別のセッションへ移ると、PC のブラウザと QuickPick に落ちる。
+- ページの login でも PC のブラウザを開く: PC の前に人がいるとは限らず、VS Code のリンク確認で login が止まる。
+- コールバックを LAN に開く: provider は `localhost`・`127.0.0.1` に戻すので、端末は自分自身に戻る。
+- URL を panel にだけ出す: 貼り付けの dialog が上に重なり、押せない。
+- `http` の origin でキーの入力を断る: 会話や設定も同じ接続を流れる。文書で案内する。
+- ページの login を設定で on・off する、ページからの資格情報の変更を VS Code 側に記録する: 届く範囲が広がらない。
+
+### 実装で取った読み
+
+- device code では、panel は URL を文字で出し、ボタンは device code のもの（Open browser・Copy code）にする。provider が Open を外しても URL は残る。
+- 断った `auth_url` では、入力に `link` を付けず、前の URL も使い回さない。
+- login の dialog の保留の種類は既定の `question` のまま。
+- ページの notice は provider の文をそのまま載せる（webview が plain text で描く）。
+- picker の行は `id` と `label` だけ。
+
+### 見つけて直したこと
+
+- ページの device code が、provider の行の一覧の下で、panel の見える範囲の外に描かれていた。レビューで見つけた（DOM のテストには layout が無く、実機の判定も要素の大きさだけを見ていた）。step を `scrollIntoView` する。
+- 行の更新や panel の開き直しで、device code が消えていた。ページは panel しか code を持たないので、`openHere` の step を `auth_done` まで保持して描き直す。VS Code の面は変えていない（code は通知にも出る）。
+- 保留になったページの login の入力は、VS Code の「is waiting for your answer」の通知を出す（D4 の保留の扱いと、D7 の「VS Code の通知を出さない」が当たる）。利用者の決定で残す: PC の前の人が気づいて答えられ、通知の文はタブの名前だけを持つ。この経路はソースから読んだもので、実行していない。
+
+### 確かめたことと、確かめていないこと
+
+- 単体テストと、Web ホストの build・test・smoke は通った。
+- 隔離した VSCodium と Edge、faux の provider と偽の OAuth の provider で、Set Key・`/login <provider>`・ページの picker・OAuth の貼り付け・Logout・Remove・device code・VS Code の面の回帰を確かめた。
+- スマートフォン、Safari、実アカウント、ページの「Copy URL」「Copy code」「Configure…」は実行していない。
+
 ## checkpoint と restore が起動する git を減らす: `rev-parse` を 1 回にまとめ、文字列の `execSync` をやめ、restore の根を 1 回にする（2026-12-27）
 
 今の構造は [architecture.md](architecture.md) の `checkpoint-repo-probe.ts` と `checkpoint-capture-guard.ts` の行。ここには決めた理由と、振る舞いが変わる点と、測定を置く。

@@ -109,6 +109,8 @@ Pi Studio declares that it does not support Restricted Mode, because it runs an 
 
 **What to do**: Set `pi.oauth.callbackHost` to `::` to listen on both stacks, then retry the login. Set it in your user settings (with Remote, the remote user settings): the setting is machine-only, so a value in a workspace's `.vscode/settings.json` does not apply. Note that `::` (like `0.0.0.0`) also makes the callback port reachable from the LAN while a login is in progress.
 
+**From a Power access page on another device**: here this is expected, and `pi.oauth.callbackHost` does not help. The provider sends that device's browser back to `localhost`, which is the device itself, not this PC. Paste the address the browser ended on (or the code) into the dialog, or use a device code where the provider offers one ([authentication.md](authentication.md#signing-in-from-a-power-access-page)).
+
 ### Extension behaves oddly after reinstalling the VSIX
 
 After reinstalling the `.vsix`, a VS Code reload (**Developer: Reload Window**) is required.
