@@ -39,6 +39,12 @@
 //   a new VS Code tab that the page then follows: new_session, fork, fork_from, and /new and /fork on
 //     a typed line
 //   the project of the session its face shows: project_create (the name is asked in the page)
+//   a provider's login, answered on the page: auth_status (the auth panel), auth_login, oauth_stop,
+//     remove_key, the typed /auth, /login and /logout, and /login <provider>. The controller is told
+//     the page it came from: the panel, the result and the notices go to that page, the prompts to
+//     the session the page showed, and an OAuth URL is opened by the page's own device, never by the
+//     PC's browser. A page may so save, replace and remove the credentials of auth.json.
+//     The panel's Configure… (providers_open) stays refused.
 //   the workspace's files, answered on the page: file_query (the names), open_file (the text of a
 //     file the page names, read-only, cut at 512 KiB: the file must lie in the cwd of the session
 //     its face shows or in a folder of the workspace, also after its links are followed. A bare
@@ -186,6 +192,10 @@ const EXTENSION_ROUTE_KINDS: ReadonlySet<HostBoundMsg["kind"]> = new Set<HostBou
   "tree_detail",
   "open_file",
   "checkpoint_show_diff",
+  "auth_status",
+  "auth_login",
+  "remove_key",
+  "oauth_stop",
 ]);
 
 /**
@@ -245,6 +255,9 @@ const EXTENSION_BUILTINS: ReadonlySet<string> = new Set([
   "/share",
   "/changelog",
   "/browser",
+  "/auth",
+  "/login",
+  "/logout",
 ]);
 
 /**
@@ -297,6 +310,7 @@ export function browserExecCommandAllowed(
     case "insert":
       return true;
     case "arg":
+      if (command.name === "login") return host === "extension";
       return command.name === "model" || command.name === "models";
     case "checkpoint":
       return host === "extension";

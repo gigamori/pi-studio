@@ -94,7 +94,12 @@ import {
   SessionDashboardController,
   type SessionDashboardHost,
 } from "./session-dashboard-controller.ts";
-import { AuthModelController, type AuthModelHost } from "./auth-model-controller.ts";
+import {
+  AuthModelController,
+  type AuthModelHost,
+  type PageOrigin,
+} from "./auth-model-controller.ts";
+import { currentOrigin } from "./core/origin-context.ts";
 import { ToolsYamlController, type ToolsYamlHost } from "./tools-yaml-controller.ts";
 import { DEFAULT_EXCLUDE_PATTERNS } from "./models-dev-import/codex-models.ts";
 import { readModelsJsonDecisionServers } from "./decision-models-json.ts";
@@ -196,6 +201,11 @@ export type SummarizeOutcome = {
   status: "summarized" | "empty" | "error" | "cancelled";
   message?: string;
 };
+
+/** A field of a page's message that must be a non-empty string. */
+function isFilledString(value: unknown): boolean {
+  return typeof value === "string" && value !== "";
+}
 
 /** Column-selection ceiling for editor surfaces (§3.2, measured to be reachable). */
 const MAX_CHAT_EDITOR_COLUMNS = 4;
@@ -643,6 +653,7 @@ export class ChatPanelProvider
       // Forward every argument: dropping the tail here is what silently lost
       // `secret` (unmasked API-key prompts) and would now also lose `signal`.
       inputViaWebView: (...args) => this.inputViaWebView(...args),
+      selectViaWebView: (...args) => this.selectViaWebView(...args),
       writeDefaultModel: async (provider, modelId) => {
         const outcome = await writeDefaultModelAndProvider(
           this.settingsPanelController.host,
@@ -3177,12 +3188,25 @@ export class ChatPanelProvider
     };
   }
 
+  /**
+   * The browser page the running command came from, for the provider-login entries; undefined for
+   * a face of VS Code and the palette. Read from `fromBrowser`, not `browserOriginFace()`: a page
+   * that has moved to another session, or gone, still started the login, which must not fall back
+   * to the PC's browser or a QuickPick.
+   */
+  private pageLoginOrigin(): PageOrigin | undefined {
+    const origin = currentOrigin();
+    return origin?.fromBrowser && origin.sessionId !== undefined
+      ? { surfaceId: origin.surfaceId, sessionId: origin.sessionId }
+      : undefined;
+  }
+
   protected override openAuthPanel(): Promise<void> {
-    return this.authModelController.pushAuthStatus({ open: true });
+    return this.authModelController.pushAuthStatus({ open: true, page: this.pageLoginOrigin() });
   }
 
   protected override loginByReference(reference: string): Promise<void> {
-    return this.authModelController.loginByReference(reference);
+    return this.authModelController.loginByReference(reference, this.pageLoginOrigin());
   }
 
   /** `/remove` closes the session's tab, as the tab "×" does, and reports in VS Code. */
@@ -4147,14 +4171,41 @@ export class ChatPanelProvider
           cmd.provider,
           cmd.modelId,
         ),
-      auth_status: () => void this.authModelController.pushAuthStatus({ open: true }),
+      auth_status: () =>
+        void this.authModelController.pushAuthStatus({
+          open: true,
+          page: this.pageLoginOrigin(),
+        }),
+      // A page's fields arrive over the network with only `kind` checked (stampInboundMessage), so
+      // their shape is checked before the controller gets them. Whether the provider exists is the
+      // runtime's to say.
       auth_login: (cmd) => {
+        const page = this.pageLoginOrigin();
+        const type: unknown = cmd.type;
+        if (page && !(isFilledString(cmd.providerId) && (type === "api_key" || type === "oauth"))) {
+          this.refuseCommand(cmd.kind, cmd.origin);
+          return;
+        }
         // Fire-and-forget: the login runs its own prompt loop and reports back
         // through auth_done / auth_providers.
-        void this.authModelController.handleLogin(cmd.providerId, cmd.type);
+        void this.authModelController.handleLogin(cmd.providerId, cmd.type, page);
       },
-      remove_key: (cmd) => this.authModelController.handleRemoveApiKey(cmd.provider),
-      oauth_stop: (cmd) => this.authModelController.handleOAuthLogout(cmd.provider),
+      remove_key: (cmd) => {
+        const page = this.pageLoginOrigin();
+        if (page && !isFilledString(cmd.provider)) {
+          this.refuseCommand(cmd.kind, cmd.origin);
+          return;
+        }
+        return this.authModelController.handleRemoveApiKey(cmd.provider, page);
+      },
+      oauth_stop: (cmd) => {
+        const page = this.pageLoginOrigin();
+        if (page && !isFilledString(cmd.provider)) {
+          this.refuseCommand(cmd.kind, cmd.origin);
+          return;
+        }
+        return this.authModelController.handleOAuthLogout(cmd.provider, page);
+      },
     };
   }
 

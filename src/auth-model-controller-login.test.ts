@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
@@ -478,6 +478,371 @@ describe("loginByReference (/login <provider>)", () => {
     const panels = posted.filter((e) => e.kind === "auth_providers");
     expect(panels).toHaveLength(3);
     for (const panel of panels) expect(panel.open).toBe(true);
+  });
+});
+
+const PAGE = { surfaceId: "page-1", sessionId: "session-B" };
+const OTHER_PAGE = { surfaceId: "page-2", sessionId: "session-C" };
+const AUTH_URL = "https://provider.test/authorize?state=1";
+
+function rowlessRuntime(login: unknown = vi.fn().mockResolvedValue(undefined)) {
+  return {
+    ...makeRuntime(login),
+    listCredentials: async () => [],
+    refresh: vi.fn().mockResolvedValue({ aborted: false, errors: new Map() }),
+  };
+}
+
+function addressedHost(overrides: Partial<Record<keyof AuthModelHost, unknown>> = {}) {
+  const sent: { target: any; event: any }[] = [];
+  const made = makeHost({
+    modelRuntime: rowlessRuntime(),
+    selectViaWebView: vi.fn(),
+    ...overrides,
+    postEvent: (target: any, event: any) => sent.push({ target, event }),
+  });
+  const toPage = (surfaceId = PAGE.surfaceId) =>
+    sent
+      .filter((s) => s.target.to === "surface" && s.target.surfaceId === surfaceId)
+      .map((s) => s.event);
+  const toActive = () => sent.filter((s) => s.target.to === "activeSurface").map((s) => s.event);
+  return { host: made.host, sent, toPage, toActive };
+}
+
+const ofKind = (events: any[], kind: string) => events.filter((e) => e.kind === kind);
+const noticeTexts = (events: any[]) => ofKind(events, "notice").map((e) => e.text);
+const refreshes = (events: any[]) => ofKind(events, "auth_providers").filter((e) => !e.open);
+
+function expectNoVsCodeUi() {
+  expect(vscode.window.createQuickPick).not.toHaveBeenCalled();
+  expect(vscode.window.showErrorMessage).not.toHaveBeenCalled();
+  expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+  expect(vscode.window.showWarningMessage).not.toHaveBeenCalled();
+  expect(vscode.env.openExternal).not.toHaveBeenCalled();
+}
+
+describe("a browser page's login", () => {
+  it("asks every text, secret and pasted code in the session the page showed", async () => {
+    const inputViaWebView = vi.fn().mockResolvedValue("value");
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      await interaction.prompt({ type: "secret", message: "API key" });
+      await interaction.prompt({ type: "text", message: "Project" });
+      await interaction.prompt({ type: "manual_code", message: "Paste" });
+    });
+    const { host } = addressedHost({ modelRuntime: rowlessRuntime(login), inputViaWebView });
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    expect(inputViaWebView.mock.calls.map((c) => c[5])).toEqual([
+      "session-B",
+      "session-B",
+      "session-B",
+    ]);
+    expectNoVsCodeUi();
+  });
+
+  const SELECT = {
+    type: "select",
+    message: "Authentication method",
+    default: "second",
+    options: [
+      { id: "first", label: "First" },
+      { id: "second", label: "Second" },
+    ],
+  };
+
+  it("picks a select prompt in the chat view's picker, not in a QuickPick", async () => {
+    const answers: string[] = [];
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      answers.push(await interaction.prompt(SELECT));
+    });
+    const selectViaWebView = vi.fn().mockResolvedValue("second");
+    const { host } = addressedHost({ modelRuntime: rowlessRuntime(login), selectViaWebView });
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    expect(answers).toEqual(["second"]);
+    expect(selectViaWebView).toHaveBeenCalledTimes(1);
+    const [, title, items, signal, owner] = selectViaWebView.mock.calls[0]!;
+    expect(title).toBe("Authentication method");
+    expect(items).toEqual(SELECT.options);
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(owner).toBe("session-B");
+    expectNoVsCodeUi();
+  });
+
+  it("cancels the login when the picker is dismissed", async () => {
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      await interaction.prompt(SELECT);
+    });
+    const { host, toPage } = addressedHost({
+      modelRuntime: rowlessRuntime(login),
+      selectViaWebView: vi.fn().mockResolvedValue(null),
+    });
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    expect(ofKind(toPage(), "auth_done")).toEqual([{ kind: "auth_done", ok: false }]);
+    expect(noticeTexts(toPage())).toEqual([]);
+  });
+
+  function oauthLogin(events: any[]) {
+    const inputViaWebView = vi.fn().mockResolvedValue("pasted");
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      for (const event of events) interaction.notify(event);
+      await interaction.prompt({ type: "manual_code", message: "Paste" });
+    });
+    const made = addressedHost({ modelRuntime: rowlessRuntime(login), inputViaWebView });
+    const done = new AuthModelController(made.host).handleLogin("p", "oauth", PAGE);
+    return { ...made, inputViaWebView, done };
+  }
+
+  it("gives the page the URL to open itself, and puts it on the pasted-code input", async () => {
+    const { done, toPage, toActive, inputViaWebView } = oauthLogin([
+      { type: "auth_url", url: "https://provider.test/first" },
+      { type: "auth_url", url: AUTH_URL, instructions: "Sign in" },
+    ]);
+    await done;
+
+    expect(ofKind(toPage(), "oauth_browser").at(-1)).toEqual({
+      kind: "oauth_browser",
+      url: AUTH_URL,
+      instructions: "Sign in",
+      openHere: true,
+    });
+    expect(ofKind(toActive(), "oauth_browser")).toEqual([]);
+    expect(inputViaWebView.mock.calls[0]?.[7]).toEqual({ url: AUTH_URL });
+    expectNoVsCodeUi();
+  });
+
+  it("offers no Open for a URL it refuses, and says so on the page", async () => {
+    const { done, toPage, inputViaWebView } = oauthLogin([
+      { type: "auth_url", url: AUTH_URL },
+      { type: "auth_url", url: "file:///etc/passwd" },
+    ]);
+    await done;
+
+    const last = ofKind(toPage(), "oauth_browser").at(-1);
+    expect(last).toMatchObject({ notOpened: true });
+    expect(last).not.toHaveProperty("openHere");
+    expect(inputViaWebView.mock.calls[0]?.[7]).toBeUndefined();
+    expect(noticeTexts(toPage())[0]).toContain("not opening the URL");
+    expectNoVsCodeUi();
+  });
+
+  it("shows a device code in the panel, with no VS Code notification", async () => {
+    const { done, toPage } = oauthLogin([
+      { type: "device_code", verificationUri: AUTH_URL, userCode: "ABCD-1234" },
+    ]);
+    await done;
+
+    expect(ofKind(toPage(), "oauth_browser")).toEqual([
+      {
+        kind: "oauth_browser",
+        url: AUTH_URL,
+        instructions: "Enter code: ABCD-1234",
+        userCode: "ABCD-1234",
+        offerOpen: true,
+        offerCopy: true,
+        openHere: true,
+      },
+    ]);
+    expectNoVsCodeUi();
+  });
+
+  it("reports a refused device URL on the page", async () => {
+    const { done, toPage } = oauthLogin([
+      { type: "device_code", verificationUri: "javascript:alert(1)", userCode: "ABCD-1234" },
+    ]);
+    await done;
+
+    expect(ofKind(toPage(), "oauth_browser")[0]).toMatchObject({ notOpened: true });
+    expect(ofKind(toPage(), "oauth_browser")[0]).not.toHaveProperty("openHere");
+    expect(noticeTexts(toPage())[0]).toContain("not opening the URL");
+    expectNoVsCodeUi();
+  });
+
+  it("turns progress and info into page notices", async () => {
+    const { done, toPage } = oauthLogin([
+      { type: "progress", message: "Waiting" },
+      {
+        type: "info",
+        message: "See",
+        links: [
+          { url: "https://provider.test/help", label: "Help" },
+          { url: "command:evil", label: "Bad" },
+        ],
+      },
+    ]);
+    await done;
+
+    const notices = noticeTexts(toPage());
+    expect(notices.slice(0, 2)).toEqual(["Waiting", "See Help: https://provider.test/help"]);
+    expect(notices[2]).toContain("not showing a link");
+    expectNoVsCodeUi();
+  });
+
+  it("reports success with auth_done and a notice on the page alone", async () => {
+    const { host, toPage, toActive } = addressedHost();
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    expect(ofKind(toPage(), "auth_done")).toEqual([{ kind: "auth_done", ok: true }]);
+    expect(noticeTexts(toPage())).toEqual(["Login succeeded for p"]);
+    expect(ofKind(toActive(), "auth_done")).toEqual([]);
+  });
+
+  it("reports a failure on the page, with no VS Code error", async () => {
+    const login = vi.fn().mockRejectedValue(new Error("boom"));
+    const { host, toPage, toActive } = addressedHost({ modelRuntime: rowlessRuntime(login) });
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    expect(noticeTexts(toPage())).toEqual(["Login failed for p: boom"]);
+    expect(ofKind(toPage(), "auth_done")).toEqual([
+      { kind: "auth_done", ok: false, error: "boom" },
+    ]);
+    expect(ofKind(toActive(), "auth_done")).toEqual([]);
+    expectNoVsCodeUi();
+  });
+
+  it("keeps the page through /login <provider>, directly or through the panel", async () => {
+    const oneMethod = {
+      ...rowlessRuntime(),
+      getProviders: () => [{ id: "one", name: "One", auth: { apiKey: {} } }],
+    };
+    const direct = addressedHost({ modelRuntime: oneMethod });
+    await new AuthModelController(direct.host).loginByReference("one", PAGE);
+    await vi.waitFor(() => expect(ofKind(direct.toPage(), "auth_done")).toHaveLength(1));
+
+    const panel = addressedHost();
+    await new AuthModelController(panel.host).loginByReference("nope", PAGE);
+    expect(panel.toPage()).toEqual([{ kind: "auth_providers", providers: [], open: true }]);
+    expect(panel.toActive()).toEqual([]);
+  });
+});
+
+describe("the rows after a browser page's operation", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("refreshes the page and the active face when its login ends", async () => {
+    const { host, toPage, toActive } = addressedHost();
+
+    await new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+
+    await vi.waitFor(() => expect(refreshes(toPage())).toHaveLength(1));
+    expect(refreshes(toActive())).toHaveLength(1);
+  });
+
+  it.each(["handleRemoveApiKey", "handleOAuthLogout"] as const)(
+    "refreshes the page and the active face after %s",
+    async (method) => {
+      const { host, toPage, toActive } = addressedHost();
+
+      await new AuthModelController(host)[method]("p", PAGE);
+
+      await vi.waitFor(() => expect(refreshes(toPage())).toHaveLength(1));
+      expect(refreshes(toActive())).toHaveLength(1);
+    },
+  );
+
+  it("refreshes both when the credential watch sees a change during a login", async () => {
+    const agentDir = mkdtempSync(join(tmpdir(), "pi-auth-page-"));
+    vi.stubEnv("PI_CODING_AGENT_DIR", agentDir);
+    let finish: () => void = () => {};
+    const login = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+          writeFileSync(join(agentDir, "auth.json"), '{"p":{}}');
+        }),
+    );
+    const { host, toPage, toActive } = addressedHost({ modelRuntime: rowlessRuntime(login) });
+    try {
+      const done = new AuthModelController(host).handleLogin("p", "api_key", PAGE);
+      await vi.waitFor(() => expect(refreshes(toPage()).length).toBeGreaterThan(0), {
+        timeout: 3000,
+      });
+      expect(refreshes(toActive()).length).toBeGreaterThan(0);
+      expect(ofKind(toPage(), "auth_done")).toEqual([]);
+      finish();
+      await done;
+    } finally {
+      rmSync(agentDir, { recursive: true, force: true });
+    }
+  });
+
+  it("refreshes both again once the offline refresh has settled", async () => {
+    const { host, toPage, toActive } = addressedHost();
+
+    new AuthModelController(host).handleCredentialStoreChange(PAGE);
+
+    await vi.waitFor(() => expect(refreshes(toPage())).toHaveLength(2));
+    expect(refreshes(toActive())).toHaveLength(2);
+  });
+
+  it.each([
+    ["another page", OTHER_PAGE],
+    ["a face of VS Code", undefined],
+  ])("runs the trailing pass for the latest change, from %s", async (_label, latest) => {
+    let release: (value: unknown) => void = () => {};
+    const runtime = rowlessRuntime();
+    runtime.refresh = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      )
+      .mockResolvedValue({ aborted: false, errors: new Map() });
+    const { host, toPage, toActive } = addressedHost({ modelRuntime: runtime });
+    const controller = new AuthModelController(host);
+
+    controller.handleCredentialStoreChange(PAGE);
+    controller.handleCredentialStoreChange(PAGE);
+    controller.handleCredentialStoreChange(latest);
+    await vi.waitFor(() => expect(refreshes(toActive())).toHaveLength(3));
+    release({ aborted: false, errors: new Map() });
+
+    await vi.waitFor(() => expect(refreshes(toActive())).toHaveLength(5));
+    expect(refreshes(toPage())).toHaveLength(2);
+    if (latest) expect(refreshes(toPage(latest.surfaceId))).toHaveLength(3);
+    expect(runtime.refresh).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a login with no page origin", () => {
+  it("keeps the QuickPick, the PC's browser and ownerless inputs", async () => {
+    const inputViaWebView = vi.fn().mockResolvedValue("pasted");
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      await interaction.prompt({
+        type: "select",
+        message: "Method",
+        options: [{ id: "a", label: "A" }],
+      });
+      interaction.notify({ type: "auth_url", url: AUTH_URL });
+      await interaction.prompt({ type: "manual_code", message: "Paste" });
+    });
+    const selectViaWebView = vi.fn();
+    const { host, sent } = addressedHost({
+      modelRuntime: rowlessRuntime(login),
+      inputViaWebView,
+      selectViaWebView,
+    });
+    registry.script = (picker) => picker.accept();
+
+    await new AuthModelController(host).handleLogin("p", "oauth");
+
+    expect(vscode.window.createQuickPick).toHaveBeenCalledTimes(1);
+    expect(selectViaWebView).not.toHaveBeenCalled();
+    expect(vscode.env.openExternal).toHaveBeenCalledTimes(1);
+    expect(inputViaWebView.mock.calls[0]?.[5]).toBeUndefined();
+    expect(inputViaWebView.mock.calls[0]?.[7]).toBeUndefined();
+    expect(sent.filter((s) => s.target.to !== "activeSurface")).toEqual([]);
+    const events = sent.map((s) => s.event);
+    expect(ofKind(events, "oauth_browser")[0]).not.toHaveProperty("openHere");
+    expect(noticeTexts(events)).toEqual([]);
   });
 });
 

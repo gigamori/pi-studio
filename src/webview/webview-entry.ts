@@ -3349,6 +3349,7 @@ function registerViewHandlers(): void {
       (msg as any).value,
       (msg as any).multiline,
       (msg as any).secret,
+      (msg as any).link,
     );
   });
   bus.register("info", (msg) => {
@@ -3769,6 +3770,7 @@ function registerViewHandlers(): void {
             offerOpen: msg.offerOpen === true,
             offerCopy: msg.offerCopy === true,
           },
+      msg.openHere ? msg.url : undefined,
     );
   });
   bus.register("auth_done", (msg) => authPanel.finalizeLogin(msg as any));

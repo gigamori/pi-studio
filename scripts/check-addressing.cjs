@@ -124,6 +124,8 @@ const LIFECYCLE_REASON =
 const PUSH_REASON = "R4 — push-family event to the current surface";
 const CONTROLLER_REASON =
   "R4 — controller push/notification, no statically-confirmed session/surface id in scope";
+const AUTH_REASON =
+  "R4 — the reply to a face of VS Code; a browser page's login, logout or panel request is addressed to that page's surface";
 const NOTIFICATION_ACTION_REASON =
   "R4 — the Show button of a VS Code notification, which belongs to no surface: the card opens on the face the user is using";
 
@@ -134,9 +136,9 @@ const ACTIVE_SURFACE_ALLOWLIST = {
   "src/core/chat-core.ts:announceExtensionChangelog": NOTIFICATION_ACTION_REASON,
   "src/core/chat-core.ts:insertTextToInput": PUSH_REASON,
   "src/core/chat-core.ts:showCommandQuickPick": PUSH_REASON,
-  "src/auth-model-controller.ts:pushAuthStatus": CONTROLLER_REASON,
-  "src/auth-model-controller.ts:handleLogin": CONTROLLER_REASON,
-  "src/auth-model-controller.ts:handleAuthEvent": CONTROLLER_REASON,
+  "src/auth-model-controller.ts:pushAuthStatus": AUTH_REASON,
+  "src/auth-model-controller.ts:handleLogin": AUTH_REASON,
+  "src/auth-model-controller.ts:handleAuthEvent": AUTH_REASON,
   "src/models-json-controller.ts:pushList": CONTROLLER_REASON,
   "src/models-json-controller.ts:postModelsDev": CONTROLLER_REASON,
 };

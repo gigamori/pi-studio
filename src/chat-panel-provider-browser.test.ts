@@ -233,6 +233,212 @@ beforeEach(() => {
   (vscode.commands.executeCommand as any).mockReset();
 });
 
+describe("a page's provider login", () => {
+  const oneMethod = { id: "keyed", name: "Keyed", auth: { apiKey: {} } };
+  const twoMethods = { id: "both", name: "Both", auth: { apiKey: {}, oauth: {} } };
+
+  function loginWindow(login: unknown = vi.fn().mockResolvedValue(undefined)) {
+    const provider = makeProvider();
+    seedSession(provider, "session-B");
+    seedSession(provider, "session-C");
+    activate(provider, "session-B");
+    provider.modelRuntime = {
+      login,
+      logout: vi.fn().mockResolvedValue(undefined),
+      getProvider: () => undefined,
+      getProviders: () => [oneMethod, twoMethods],
+      getProviderAuthStatus: () => ({ configured: false }),
+      isUsingOAuth: () => false,
+      listCredentials: async () => [],
+    };
+    const sidebar = fakeSidebar(provider);
+    const page = openPage(provider, "session-B");
+    const origin = { surfaceId: page.id, sessionId: "session-B" };
+    return { provider, sidebar, page, origin };
+  }
+
+  function spyController(provider: any) {
+    const controller = provider.authModelController;
+    return {
+      push: vi.spyOn(controller, "pushAuthStatus").mockResolvedValue(undefined),
+      login: vi.spyOn(controller, "handleLogin").mockResolvedValue(undefined),
+      remove: vi.spyOn(controller, "handleRemoveApiKey").mockResolvedValue(undefined),
+      logout: vi.spyOn(controller, "handleOAuthLogout").mockResolvedValue(undefined),
+    };
+  }
+
+  type Calls = ReturnType<typeof spyController>;
+  const callsOf = (calls: Calls) => ({
+    push: calls.push.mock.calls,
+    login: calls.login.mock.calls,
+    remove: calls.remove.mock.calls,
+    logout: calls.logout.mock.calls,
+  });
+  const none = { push: [], login: [], remove: [], logout: [] };
+
+  const ENTRIES: [string, object, (page: unknown) => object][] = [
+    [
+      "auth_status",
+      { kind: "auth_status" },
+      (page) => ({ ...none, push: [[{ open: true, page }]] }),
+    ],
+    [
+      "auth_login",
+      { kind: "auth_login", providerId: "keyed", type: "api_key" },
+      (page) => ({ ...none, login: [["keyed", "api_key", page]] }),
+    ],
+    [
+      "remove_key",
+      { kind: "remove_key", provider: "keyed" },
+      (page) => ({ ...none, remove: [["keyed", page]] }),
+    ],
+    [
+      "oauth_stop",
+      { kind: "oauth_stop", provider: "both" },
+      (page) => ({ ...none, logout: [["both", page]] }),
+    ],
+    [
+      "/auth",
+      { kind: "exec_command", label: "/auth" },
+      (page) => ({ ...none, push: [[{ open: true, page }]] }),
+    ],
+    [
+      "/logout",
+      { kind: "exec_command", label: "/logout" },
+      (page) => ({ ...none, push: [[{ open: true, page }]] }),
+    ],
+    [
+      "/login <provider> with one method",
+      { kind: "exec_command", label: "/login keyed" },
+      (page) => ({ ...none, login: [["keyed", "api_key", page]] }),
+    ],
+    [
+      "/login <provider> with two methods",
+      { kind: "exec_command", label: "/login both" },
+      (page) => ({ ...none, push: [[{ open: true, page }]] }),
+    ],
+  ];
+
+  it.each(ENTRIES)(
+    "hands the controller the page's origin for %s",
+    async (_label, msg, expected) => {
+      const { provider, page, origin } = loginWindow();
+      const calls = spyController(provider);
+
+      page.channel.deliver(msg);
+      await tick();
+
+      expect(callsOf(calls)).toEqual(expected(origin));
+    },
+  );
+
+  it.each(ENTRIES)(
+    "hands the controller no origin for %s from a face of VS Code",
+    async (_label, msg, expected) => {
+      const { provider, sidebar } = loginWindow();
+      const calls = spyController(provider);
+
+      await provider.handleCommand({ ...msg, origin: sidebar.id });
+      await tick();
+
+      expect(callsOf(calls)).toEqual(expected(undefined));
+    },
+  );
+
+  it.each(["/auth", "/login keyed"])(
+    "keeps the origin of %s when the page has left the session before the controller is reached",
+    async (label) => {
+      for (const leave of [
+        (provider: any, id: string) => {
+          provider.surfaces.get(id).sessionId = "session-C";
+        },
+        (provider: any, id: string) => {
+          provider.surfaces.delete(id);
+        },
+      ]) {
+        const { provider, page, origin } = loginWindow();
+        const calls = spyController(provider);
+        const run = provider.executeCommandByLabel.bind(provider);
+        vi.spyOn(provider, "executeCommandByLabel").mockImplementation((...args: any[]) => {
+          leave(provider, args[1]);
+          return run(...args);
+        });
+
+        page.channel.deliver({ kind: "exec_command", label });
+        await tick();
+
+        const passed =
+          label === "/auth"
+            ? (calls.push.mock.calls[0]?.[0] as any)?.page
+            : calls.login.mock.calls[0]?.[2];
+        expect(passed).toEqual(origin);
+      }
+    },
+  );
+
+  it.each([
+    ["auth_login with another type", { kind: "auth_login", providerId: "keyed", type: "other" }],
+    ["auth_login with no provider", { kind: "auth_login", type: "oauth" }],
+    ["auth_login with an empty provider", { kind: "auth_login", providerId: "", type: "oauth" }],
+    ["remove_key with no provider", { kind: "remove_key" }],
+    ["oauth_stop with a provider that is not a string", { kind: "oauth_stop", provider: 5 }],
+  ])("refuses a page's %s with a notice", async (_label, msg) => {
+    const { provider, page } = loginWindow();
+    const calls = spyController(provider);
+    const before = page.channel.sent.length;
+
+    page.channel.deliver(msg);
+    await tick();
+
+    expect(callsOf(calls)).toEqual(none);
+    expect(page.channel.sent.slice(before)).toEqual([
+      { kind: "notice", text: `Browser Access では未対応: ${msg.kind}` },
+    ]);
+  });
+
+  it("runs a whole OAuth login on the page, in the session it showed", async () => {
+    const answers: string[] = [];
+    const login = vi.fn(async (_id: string, _type: string, interaction: any) => {
+      answers.push(
+        await interaction.prompt({
+          type: "select",
+          message: "Method",
+          options: [{ id: "browser", label: "Browser" }],
+        }),
+      );
+      interaction.notify({ type: "auth_url", url: "https://provider.test/authorize" });
+      answers.push(await interaction.prompt({ type: "manual_code", message: "Paste" }));
+    });
+    const { page, sidebar } = loginWindow(login);
+    const got = (kind: string) => page.channel.sent.filter((frame) => frame.kind === kind);
+
+    page.channel.deliver({ kind: "auth_login", providerId: "both", type: "oauth" });
+    await vi.waitFor(() => expect(got("item_list")).toHaveLength(1));
+    const picker = got("item_list")[0];
+    expect(picker.sessionId).toBe("session-B");
+    page.channel.deliver({ kind: "pick_item", pickerId: picker.pickerId, itemId: "browser" });
+
+    await vi.waitFor(() => expect(got("input")).toHaveLength(1));
+    const input = got("input")[0];
+    expect(input).toMatchObject({
+      sessionId: "session-B",
+      link: { url: "https://provider.test/authorize" },
+    });
+    expect(got("oauth_browser")[0]).toMatchObject({ openHere: true });
+    page.channel.deliver({ kind: "input_result", inputId: input.inputId, value: "code" });
+
+    await vi.waitFor(() => expect(got("auth_done")).toEqual([{ kind: "auth_done", ok: true }]));
+    expect(answers).toEqual(["browser", "code"]);
+    expect(got("notice").map((frame) => frame.text)).toContain("Login succeeded for both");
+    expect(vscode.env.openExternal).not.toHaveBeenCalled();
+    expect(vscode.window.showQuickPick).not.toHaveBeenCalled();
+    const toSidebar = sidebar.webview.postMessage.mock.calls.map((call: any[]) => call[0].kind);
+    expect(toSidebar).toContain("input");
+    expect(toSidebar).not.toContain("oauth_browser");
+    expect(toSidebar).not.toContain("auth_done");
+  });
+});
+
 describe("attaching a browser page", () => {
   it("shows the session of the tab the page was opened for, as a face of its own kind", () => {
     const provider = makeProvider();
@@ -2185,13 +2391,11 @@ describe("what a page may run", () => {
   it.each([
     "/bash ls",
     "/bash! git status",
-    "/login anthropic",
     "/export /path/to/out.html",
     "/import /path/to/session.jsonl",
     "/hotkeys",
     "role-pick",
     "/sessions",
-    "/auth",
     "/providers",
   ])("refuses the command label %j from a page, and tells that page", async (label) => {
     const { provider, page } = pageOnly();
@@ -2466,10 +2670,10 @@ describe("what a page may run", () => {
     it("is refused the command labels, typed lines and shell runner that a page is refused", () => {
       const { provider } = withOtherFaces();
 
-      for (const label of ["/bash ls", "/login x", "/export x", "/providers", "role-pick"]) {
+      for (const label of ["/bash ls", "/export x", "/providers", "role-pick"]) {
         expect(provider.execCommandAllowed(classifyCommandLabel(label), gone)).toBe(false);
       }
-      for (const label of ["/new", "/model claude", "/name x"]) {
+      for (const label of ["/new", "/model claude", "/name x", "/login x"]) {
         expect(provider.execCommandAllowed(classifyCommandLabel(label), gone)).toBe(true);
       }
       for (const text of ["! ls", "!! ls"]) {

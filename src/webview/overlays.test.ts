@@ -18,6 +18,60 @@ import {
 } from "./overlays.ts";
 import type { TreeNodeDTO } from "./protocol.ts";
 
+describe("OverlayInput with a sign-in link", () => {
+  const url = "https://provider.test/authorize?state=1";
+  const button = (o: OverlayInput, text: string) =>
+    Array.from(o.el.querySelectorAll("button")).find((b) => b.textContent === text);
+  const linkRow = (o: OverlayInput) => o.el.querySelector<HTMLElement>(".overlay-input-link")!;
+
+  function make(link?: { url: string }) {
+    const posted: unknown[] = [];
+    const o = new OverlayInput((m) => posted.push(m));
+    o.open("i1", "Paste the code", undefined, false, undefined, false, false, link);
+    return { o, posted };
+  }
+
+  it("draws the URL, and Open posts open_external with it", () => {
+    const { o, posted } = make({ url });
+
+    expect(linkRow(o).style.display).toBe("block");
+    expect(linkRow(o).textContent).toContain(url);
+    expect(posted).toEqual([]);
+    button(o, "Open")!.click();
+
+    expect(posted).toEqual([{ kind: "open_external", url }]);
+    expect(o.isOpen).toBe(true);
+  });
+
+  it("draws no link for an input without one, or for a URL that may not be opened", () => {
+    for (const link of [undefined, { url: "javascript:alert(1)" }]) {
+      const { o } = make(link);
+      expect(linkRow(o).style.display).toBe("none");
+      expect(button(o, "Open")).toBeUndefined();
+    }
+  });
+
+  it("drops the link when the next input is opened", () => {
+    const { o } = make({ url });
+
+    o.open("i2", "API key");
+
+    expect(linkRow(o).style.display).toBe("none");
+    expect(linkRow(o).textContent).toBe("");
+  });
+
+  it("says to select the URL where there is no clipboard", async () => {
+    vi.stubGlobal("navigator", {});
+    const { o } = make({ url });
+
+    const copy = button(o, "Copy URL")!;
+    copy.click();
+
+    await vi.waitFor(() => expect(copy.textContent).toBe("Copy failed, select the URL"));
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("OverlayCustom (b:36)", () => {
   function make() {
     const posted: unknown[] = [];

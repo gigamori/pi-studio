@@ -14,6 +14,7 @@
 
 import { renderAnsi } from "./ansi-render.ts";
 import { stripAnsiControl } from "./ansi-strip.ts";
+import { openHereLink } from "./auth-panel.ts";
 import { esc } from "./renderers.ts";
 import type { TreeSummaryState, TreeNodeDTO } from "./protocol.ts";
 
@@ -358,6 +359,7 @@ export class OverlayInput {
   readonly el: HTMLElement;
   private cardEl: HTMLElement;
   private messageEl: HTMLElement;
+  private linkEl: HTMLElement;
   private inputEl: HTMLInputElement;
   private textareaEl: HTMLTextAreaElement;
   onClose?: () => void;
@@ -385,6 +387,10 @@ export class OverlayInput {
     this.messageEl.className = "overlay-input-message";
     this.messageEl.style.cssText =
       "color:var(--foreground, oklch(0.9 0 0));font-size:13px;line-height:1.6;margin-bottom:12px;";
+
+    this.linkEl = document.createElement("div");
+    this.linkEl.className = "overlay-input-link";
+    this.linkEl.style.cssText = "display:none;margin-bottom:12px;";
 
     this.inputEl = document.createElement("input");
     this.inputEl.type = "text";
@@ -435,7 +441,7 @@ export class OverlayInput {
     cancelBtn.addEventListener("click", () => this.cancel());
 
     btnsEl.append(this.submitBtn, cancelBtn);
-    card.append(this.messageEl, this.inputEl, this.textareaEl, btnsEl);
+    card.append(this.messageEl, this.linkEl, this.inputEl, this.textareaEl, btnsEl);
     this.el.appendChild(card);
   }
 
@@ -455,11 +461,13 @@ export class OverlayInput {
     value?: string,
     multiline?: boolean,
     secret?: boolean,
+    link?: { url: string },
   ): void {
     this.inputId = inputId;
     this._allowEmpty = allowEmpty ?? false;
     this._multiline = multiline ?? false;
     this.messageEl.textContent = message;
+    this.showLink(link?.url);
 
     // Mask secrets (API keys from `secret` login prompts). Reset every open:
     // the overlay instance is reused across unrelated inputs.
@@ -487,6 +495,26 @@ export class OverlayInput {
     this._isOpen = false;
     this.inputId = "";
     this.onClose?.();
+  }
+
+  /** The URL under the message, with Open and Copy URL; nothing for an input without one. */
+  private showLink(raw: string | undefined): void {
+    const link =
+      raw === undefined ? undefined : openHereLink(raw, (message) => this.postMsg(message));
+    this.linkEl.replaceChildren();
+    this.linkEl.style.display = link ? "block" : "none";
+    if (!link) return;
+    // An authorization URL runs to hundreds of characters: keep the input in view on a phone.
+    link.text.style.cssText +=
+      "max-height:6em;overflow:auto;font-size:12px;line-height:1.5;margin-bottom:8px;color:var(--foreground, oklch(0.9 0 0));";
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;";
+    for (const button of [link.open, link.copy]) {
+      button.style.cssText =
+        "padding:4px 12px;border-radius:4px;border:1px solid var(--border, oklch(0.3 0 0));cursor:pointer;font-size:12px;background:transparent;color:var(--foreground, oklch(0.9 0 0));";
+      row.appendChild(button);
+    }
+    this.linkEl.append(link.text, row);
   }
 
   private submit(): void {

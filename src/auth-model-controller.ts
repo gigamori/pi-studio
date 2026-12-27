@@ -46,10 +46,13 @@ import {
 } from "./child-session-levels.ts";
 import type {
   ProviderInfo,
+  ListEntry,
   ModelEntry,
   ModelCatalogStatus,
   SurfaceId,
+  ViewBoundMsg,
 } from "./webview/protocol.ts";
+import type { BlockedKind } from "./webview/session-status.ts";
 import { MODEL_CATALOG_STATUS_TITLES } from "./webview/protocol.ts";
 import { openableExternalUrl } from "./webview/external-url.ts";
 import type { HostBridge } from "./host-bridge.ts";
@@ -70,6 +73,23 @@ type SettingsModelItem = vscode.QuickPickItem & {
 /** What the setup's model picker resolves to when the refreshed catalog holds nothing selectable. */
 const NO_SELECTABLE_MODEL = "no-selectable-model" as const;
 type SettingsPick = SettingsModelItem | typeof NO_SELECTABLE_MODEL | undefined;
+
+/**
+ * The browser page a login, a logout or a panel request came from, fixed when the request arrived:
+ * the page's face and the session it showed then. Replies and notices go to the face; prompts belong
+ * to the session. Absent for a face of VS Code and for a command of the palette.
+ */
+export interface PageOrigin {
+  readonly surfaceId: SurfaceId;
+  readonly sessionId: string;
+}
+
+/** What one login keeps between its events and its prompts. */
+interface LoginRun {
+  readonly page: PageOrigin | undefined;
+  /** A page's login only: its last `auth_url`, if the page may open it. */
+  authUrl?: string;
+}
 
 /**
  * Host surface the `AuthModelController` uses. Extends the Phase-0 `HostBridge`
@@ -100,6 +120,19 @@ export interface AuthModelHost extends HostBridge {
     secret?: boolean,
     /** Aborting closes this dialog (the host dismisses by the id it minted). */
     signal?: AbortSignal,
+    /** The session the dialog belongs to; absent = the active one. */
+    owner?: string,
+    blockedKind?: BlockedKind,
+    /** A URL the dialog offers to open or copy. */
+    link?: { url: string },
+  ): Promise<string | null>;
+  /** The chat view's own picker, for the session `owner`; resolves to null when dismissed. */
+  selectViaWebView(
+    pickerId: string,
+    title: string,
+    items: ListEntry[],
+    signal?: AbortSignal,
+    owner?: string,
   ): Promise<string | null>;
   /**
    * Write the default provider and model into the global settings.json (the settings panel's
@@ -174,6 +207,11 @@ function readAuthDigest(authPath: string): string | undefined {
 
 const OPEN_BROWSER_LABEL = "Open browser";
 const COPY_CODE_LABEL = "Copy code";
+
+const REFUSED_URL_TEXT =
+  "Login: not opening the URL the provider gave (not an http or https URL, or not safe to open). It is shown in the chat panel.";
+const REFUSED_LINK_TEXT =
+  "Login: not showing a link the provider gave (not an http or https URL, or not safe to open).";
 
 /**
  * `text` (a provider's user code, URL or message) made safe for a VS Code notification. VS Code
@@ -263,7 +301,7 @@ export class AuthModelController {
    * The watch is scoped to the operation, so nothing is left running once it
    * settles (the final push still happens on the caller's side).
    */
-  private async withCredentialWatch<T>(operation: () => Promise<T>): Promise<T> {
+  private async withCredentialWatch<T>(operation: () => Promise<T>, page?: PageOrigin): Promise<T> {
     // Same path ModelRuntime's default credential store uses (agentDir/auth.json).
     const authPath = path.join(getAgentDir(), "auth.json");
     // The baseline is read synchronously before the operation starts, so a
@@ -276,7 +314,7 @@ export class AuthModelController {
       const now = readAuthDigest(authPath);
       if (now === undefined || now === last) return;
       last = now;
-      this.handleCredentialStoreChange();
+      this.handleCredentialStoreChange(page);
     }, 200);
     try {
       return await operation();
@@ -288,6 +326,8 @@ export class AuthModelController {
   /** In-flight offline availability refresh; coalesce ticks and replay one trailing update. */
   private offlineAvailabilityRefresh: Promise<unknown> | undefined;
   private pendingOfflineAvailabilityRefresh = false;
+  /** The page of the latest change the trailing pass stands for. */
+  private pendingRefreshPage: PageOrigin | undefined;
 
   /**
    * The credential store changed on disk: re-classify the /auth rows AND
@@ -308,14 +348,15 @@ export class AuthModelController {
    * Non-private as a test seam (like ModelsJsonController.pendingReflection):
    * driving the real store poll from unit tests needs real time.
    */
-  handleCredentialStoreChange(): void {
-    void this.pushAuthStatus();
+  handleCredentialStoreChange(page?: PageOrigin): void {
+    void this.pushAuthStatus({ page });
     const rt = this.host.modelRuntime;
     if (!rt) {
       return;
     }
     if (this.offlineAvailabilityRefresh) {
       this.pendingOfflineAvailabilityRefresh = true;
+      this.pendingRefreshPage = page;
       return;
     }
     this.offlineAvailabilityRefresh = rt
@@ -346,10 +387,12 @@ export class AuthModelController {
         this.offlineAvailabilityRefresh = undefined;
         if (this.pendingOfflineAvailabilityRefresh) {
           this.pendingOfflineAvailabilityRefresh = false;
+          const latestPage = this.pendingRefreshPage;
+          this.pendingRefreshPage = undefined;
           // The trailing pass pushes the rows itself, before and after its refresh.
-          this.handleCredentialStoreChange();
+          this.handleCredentialStoreChange(latestPage);
         } else {
-          void this.pushAuthStatus();
+          void this.pushAuthStatus({ page });
         }
       });
   }
@@ -359,8 +402,12 @@ export class AuthModelController {
    * the explicit "show the auth panel" request (/auth, /login, /logout);
    * without it the webview only refreshes an already-visible panel, so status
    * pushes after a login/remove finishes cannot pop the panel back open.
+   *
+   * With `page`, an `open` request goes to that page alone, and a refresh to the page and to
+   * `activeSurface`, whose open panel would otherwise keep the old rows. `activeSurface` is never
+   * a browser page, so no page gets a refresh twice.
    */
-  async pushAuthStatus(options: { open?: boolean } = {}): Promise<void> {
+  async pushAuthStatus(options: { open?: boolean; page?: PageOrigin } = {}): Promise<void> {
     const rt = this.host.modelRuntime;
     if (!rt) return;
 
@@ -468,14 +515,20 @@ export class AuthModelController {
       }
     }
 
-    this.host.postEvent(
-      { to: "activeSurface" },
-      {
-        kind: "auth_providers",
-        providers: statuses,
-        open: options.open === true,
-      },
-    );
+    const event: ViewBoundMsg = {
+      kind: "auth_providers",
+      providers: statuses,
+      open: options.open === true,
+    };
+    if (options.page) {
+      this.host.postEvent({ to: "surface", surfaceId: options.page.surfaceId }, event);
+      if (options.open === true) return;
+    }
+    this.host.postEvent({ to: "activeSurface" }, event);
+  }
+
+  private noticeToPage(page: PageOrigin, text: string): void {
+    this.host.postEvent({ to: "surface", surfaceId: page.surfaceId }, { kind: "notice", text });
   }
 
   /**
@@ -488,8 +541,15 @@ export class AuthModelController {
    * Replaces the former `handleSetApiKey` (which pre-collected a key in the
    * panel and answered the first text/secret prompt with it — misfiling the key
    * as a provider-env value on flows that ask for one) and `handleOAuthLogin`.
+   *
+   * With `page`, everything the login shows or asks is on that page and in its session: nothing
+   * opens in the PC's browser or in VS Code's own UI, also after the page has gone.
    */
-  async handleLogin(providerId: string, type: "api_key" | "oauth"): Promise<void> {
+  async handleLogin(
+    providerId: string,
+    type: "api_key" | "oauth",
+    page?: PageOrigin,
+  ): Promise<void> {
     const rt = this.host.modelRuntime;
     if (!rt) return;
     applyCallbackHost();
@@ -505,35 +565,43 @@ export class AuthModelController {
     // publish a stale row.
     this.loginAbort?.abort();
     const ac = (this.loginAbort = new AbortController());
+    const run: LoginRun = { page };
+    const reply = (event: ViewBoundMsg): void => {
+      if (page) this.host.postEvent({ to: "surface", surfaceId: page.surfaceId }, event);
+      else this.host.postEvent({ to: "activeSurface" }, event);
+    };
     try {
       const interaction: AuthInteraction = {
         signal: ac.signal,
         prompt: (prompt: AuthPrompt): Promise<string> =>
-          this.handleAuthPrompt(prompt, ac.signal, emptyInputAllowed(rt, providerId)),
-        notify: (event: AuthEvent): void => this.handleAuthEvent(event),
+          this.handleAuthPrompt(prompt, run, ac.signal, emptyInputAllowed(rt, providerId)),
+        notify: (event: AuthEvent): void => this.handleAuthEvent(event, run),
       };
-      await this.withCredentialWatch(() =>
-        rt.login(providerId, type, interaction, {
-          agentName: "pi-studio",
-          getDeviceId: () => this.host.getDeviceId(),
-        }),
+      await this.withCredentialWatch(
+        () =>
+          rt.login(providerId, type, interaction, {
+            agentName: "pi-studio",
+            getDeviceId: () => this.host.getDeviceId(),
+          }),
+        page,
       );
-      this.host.postEvent({ to: "activeSurface" }, { kind: "auth_done", ok: true });
+      reply({ kind: "auth_done", ok: true });
+      // A page may see neither the callback's page nor the panel's rows change.
+      if (page) this.noticeToPage(page, `Login succeeded for ${providerId}`);
     } catch (e) {
       // Providers word their abort rejections differently (e.g. github-copilot
       // throws a plain "Login cancelled"), so classify on our own state rather
       // than on the error type.
       const cancelled = e instanceof AuthPromptCancelled || ac.signal.aborted;
       if (cancelled) {
-        this.host.postEvent({ to: "activeSurface" }, { kind: "auth_done", ok: false });
+        reply({ kind: "auth_done", ok: false });
       } else {
         const message = e instanceof Error ? e.message : String(e);
-        // Surface via the host too: the panel may be closed by now.
-        vscode.window.showErrorMessage(`Login failed for ${providerId}: ${message}`);
-        this.host.postEvent(
-          { to: "activeSurface" },
-          { kind: "auth_done", ok: false, error: message },
-        );
+        // Surface outside the panel too: it may be closed by now.
+        const failure = `Login failed for ${providerId}: ${message}`;
+        if (page) this.noticeToPage(page, failure);
+        else vscode.window.showErrorMessage(failure);
+        reply({ kind: "auth_done", ok: false, error: message });
       }
     } finally {
       if (this.loginAbort === ac) this.loginAbort = undefined;
@@ -547,7 +615,7 @@ export class AuthModelController {
       // lives (badge, Update Key / Remove), and `auth_done` alone carries no
       // status. A cancelled login refreshes too — it may have been a takeover of
       // a login that did complete.
-      void this.pushAuthStatus();
+      void this.pushAuthStatus({ page });
     }
   }
 
@@ -556,7 +624,7 @@ export class AuthModelController {
    * offers exactly one way to sign in is logged in directly, as the auth panel's button would.
    * Anything else — two methods, no match, several providers with that name — opens the auth panel.
    */
-  async loginByReference(reference: string): Promise<void> {
+  async loginByReference(reference: string, page?: PageOrigin): Promise<void> {
     const wanted = reference.trim().toLowerCase();
     const rt = this.host.modelRuntime;
     if (rt && wanted) {
@@ -569,20 +637,20 @@ export class AuthModelController {
         ]);
       if (options.length === 1) {
         // The login runs its own prompt loop and reports through auth_done / auth_providers.
-        void this.handleLogin(options[0]!.id, options[0]!.type);
+        void this.handleLogin(options[0]!.id, options[0]!.type, page);
         return;
       }
     }
-    await this.pushAuthStatus({ open: true });
+    await this.pushAuthStatus({ open: true, page });
   }
 
-  async handleRemoveApiKey(provider: string): Promise<void> {
+  async handleRemoveApiKey(provider: string, page?: PageOrigin): Promise<void> {
     const rt = this.host.modelRuntime;
     if (!rt) return;
     // Don't let a login still in flight race the credential change.
     this.loginAbort?.abort();
-    await this.withCredentialWatch(() => rt.logout(provider));
-    void this.pushAuthStatus();
+    await this.withCredentialWatch(() => rt.logout(provider), page);
+    void this.pushAuthStatus({ page });
   }
 
   /**
@@ -599,9 +667,13 @@ export class AuthModelController {
    *
    * `allowEmpty` lets a text or secret prompt be submitted empty; the provider's login decides
    * what an empty value means (see `emptyInputAllowed`). Cancelling still rejects.
+   *
+   * A page's login asks in the session the page showed: a text or secret through the input dialog,
+   * a select through the chat view's picker, since a page cannot reach a QuickPick.
    */
   private async handleAuthPrompt(
     prompt: AuthPrompt,
+    run: LoginRun,
     loginSignal?: AbortSignal,
     allowEmpty = false,
   ): Promise<string> {
@@ -613,6 +685,17 @@ export class AuthModelController {
     if (signal?.aborted) throw new AuthPromptCancelled();
 
     if (prompt.type === "select") {
+      if (run.page) {
+        const picked = await this.host.selectViaWebView(
+          "auth-method",
+          prompt.message,
+          prompt.options.map((o) => ({ id: o.id, label: o.label })),
+          signal,
+          run.page.sessionId,
+        );
+        if (picked == null) throw new AuthPromptCancelled();
+        return picked;
+      }
       // QuickPick is native UI, not a WebView overlay, so it is outside the
       // dismiss_dialog path — close it through its own handle instead, keeping
       // the same "only my flow's UI" discipline (a takeover no longer strands
@@ -657,6 +740,9 @@ export class AuthModelController {
         false,
         false,
         signal,
+        run.page?.sessionId,
+        undefined,
+        run.authUrl === undefined ? undefined : { url: run.authUrl },
       );
       if (result == null) throw new AuthPromptCancelled();
       return result;
@@ -669,6 +755,7 @@ export class AuthModelController {
       allowEmpty ? true : undefined,
       prompt.type === "secret",
       signal,
+      run.page?.sessionId,
     );
     if (result == null) throw new AuthPromptCancelled();
     return result;
@@ -678,22 +765,32 @@ export class AuthModelController {
    * Map an `AuthEvent` (pi-ai's unified login notification) to WebView events /
    * VS Code notifications. Replaces the former `onAuth` / `onDeviceCode` /
    * `onProgress` callbacks.
+   *
+   * For a page's login the URL is not opened here: `openHere` has the page offer it to the device
+   * it runs on, and what VS Code would notify is a notice on the page.
    */
-  private handleAuthEvent(event: AuthEvent): void {
+  private handleAuthEvent(event: AuthEvent, run: LoginRun): void {
+    const page = run.page;
+    const reply = (message: ViewBoundMsg): void => {
+      if (page) this.host.postEvent({ to: "surface", surfaceId: page.surfaceId }, message);
+      else this.host.postEvent({ to: "activeSurface" }, message);
+    };
     switch (event.type) {
       case "auth_url": {
         const url = openableExternalUrl(event.url);
-        this.host.postEvent(
-          { to: "activeSurface" },
-          {
-            kind: "oauth_browser",
-            url: event.url,
-            instructions: event.instructions,
-            ...(url === undefined ? { notOpened: true } : {}),
-          },
-        );
-        // Also open the URL in the system browser.
-        this.openLoginUrl(url);
+        reply({
+          kind: "oauth_browser",
+          url: event.url,
+          instructions: event.instructions,
+          ...(url === undefined ? { notOpened: true } : page ? { openHere: true } : {}),
+        });
+        if (page) {
+          run.authUrl = url;
+          if (url === undefined) this.noticeToPage(page, REFUSED_URL_TEXT);
+        } else {
+          // Also open the URL in the system browser.
+          this.openLoginUrl(url);
+        }
         break;
       }
       case "device_code": {
@@ -704,20 +801,19 @@ export class AuthModelController {
         // flags default to true there too, and the action runs after the user confirms.
         const offerOpen = url !== undefined && event.openBrowserOnConfirm !== false;
         const offerCopy = event.copyCodeOnConfirm !== false;
-        this.host.postEvent(
-          { to: "activeSurface" },
-          {
-            kind: "oauth_browser",
-            url: event.verificationUri,
-            instructions: `Enter code: ${event.userCode}`,
-            userCode: event.userCode,
-            offerOpen,
-            offerCopy,
-            ...(url === undefined ? { notOpened: true } : {}),
-          },
-        );
+        reply({
+          kind: "oauth_browser",
+          url: event.verificationUri,
+          instructions: `Enter code: ${event.userCode}`,
+          userCode: event.userCode,
+          offerOpen,
+          offerCopy,
+          ...(url === undefined ? { notOpened: true } : page ? { openHere: true } : {}),
+        });
         // A refused URL stays out of the notification; the chat panel shows it with the code.
-        if (url !== undefined) {
+        if (page) {
+          if (url === undefined) this.noticeToPage(page, REFUSED_URL_TEXT);
+        } else if (url !== undefined) {
           this.notifyDeviceCode(event.userCode, url, { open: offerOpen, copy: offerCopy });
         } else {
           this.openLoginUrl(undefined);
@@ -725,10 +821,11 @@ export class AuthModelController {
         break;
       }
       case "progress":
-        vscode.window.showInformationMessage(notificationText(event.message));
+        if (page) this.noticeToPage(page, event.message);
+        else vscode.window.showInformationMessage(notificationText(event.message));
         break;
       case "info":
-        this.notifyInfo(event.message, event.links);
+        this.notifyInfo(event.message, event.links, page);
         break;
     }
   }
@@ -738,9 +835,14 @@ export class AuthModelController {
    * (the form pi's own login dialog and `pi auth login` use). A link's URL is shown only once
    * `openableExternalUrl` accepted it. A refused link is reported without itself, as for a login URL
    * (`openLoginUrl`): one warning says a link was not shown, and the notification carries neither
-   * its URL nor its label. The message and the labels pass through `notificationText`.
+   * its URL nor its label. The message and the labels pass through `notificationText` for a VS Code
+   * notification; a page's notice is drawn as plain text.
    */
-  private notifyInfo(message: string, links: readonly AuthInfoLink[] | undefined): void {
+  private notifyInfo(
+    message: string,
+    links: readonly AuthInfoLink[] | undefined,
+    page?: PageOrigin,
+  ): void {
     const parts = [message];
     let refused = 0;
     for (const link of links ?? []) {
@@ -753,11 +855,11 @@ export class AuthModelController {
         typeof link.label === "string" && link.label !== "" ? `${link.label}: ${url}` : url,
       );
     }
-    vscode.window.showInformationMessage(notificationText(parts.join(" ")));
+    if (page) this.noticeToPage(page, parts.join(" "));
+    else vscode.window.showInformationMessage(notificationText(parts.join(" ")));
     if (refused > 0) {
-      vscode.window.showWarningMessage(
-        "Login: not showing a link the provider gave (not an http or https URL, or not safe to open).",
-      );
+      if (page) this.noticeToPage(page, REFUSED_LINK_TEXT);
+      else vscode.window.showWarningMessage(REFUSED_LINK_TEXT);
     }
   }
 
@@ -806,21 +908,19 @@ export class AuthModelController {
    */
   private openLoginUrl(url: string | undefined): void {
     if (url === undefined) {
-      vscode.window.showWarningMessage(
-        "Login: not opening the URL the provider gave (not an http or https URL, or not safe to open). It is shown in the chat panel.",
-      );
+      vscode.window.showWarningMessage(REFUSED_URL_TEXT);
       return;
     }
     vscode.env.openExternal(vscode.Uri.parse(url));
   }
 
-  async handleOAuthLogout(provider: string): Promise<void> {
+  async handleOAuthLogout(provider: string, page?: PageOrigin): Promise<void> {
     const rt = this.host.modelRuntime;
     if (!rt) return;
     // Don't let a login still in flight race the credential change.
     this.loginAbort?.abort();
-    await this.withCredentialWatch(() => rt.logout(provider));
-    void this.pushAuthStatus();
+    await this.withCredentialWatch(() => rt.logout(provider), page);
+    void this.pushAuthStatus({ page });
   }
 
   // --------------------------------------------------------------------------

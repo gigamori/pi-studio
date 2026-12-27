@@ -181,6 +181,15 @@ describe("browserRouteAllowed", () => {
     expect(browserRouteAllowed("webHost", kind)).toBe(false);
   });
 
+  it.each(["auth_status", "auth_login", "remove_key", "oauth_stop"] as const)(
+    "serves the provider-login route %s in the extension alone",
+    (kind) => {
+      expect(browserRouteAllowed("extension", kind)).toBe(true);
+      expect(browserRouteAllowed("webHost", kind)).toBe(false);
+      expect(browserRouteAllowed("restricted", kind)).toBe(false);
+    },
+  );
+
   it.each([
     "tab_switch",
     "tab_close",
@@ -204,7 +213,6 @@ describe("browserRouteAllowed", () => {
     "models_dev_confirm",
     "models_dev_release",
     "decision_server_move",
-    "auth_login",
     "close_session",
   ] as const)("refuses %s in both hosts", (kind) => {
     for (const host of HOSTS) expect(browserRouteAllowed(host, kind)).toBe(false);
@@ -270,14 +278,11 @@ describe("browserExecCommandAllowed", () => {
     "/bash ls",
     "/bash! git status",
     "/bash",
-    "/login anthropic",
     "/export /path/to/out.html",
     "/import /path/to/session.jsonl",
     "/hotkeys",
     "role-pick",
     "/sessions",
-    "/auth",
-    "/logout",
   ])("refuses %j in both hosts", (label) => {
     for (const host of HOSTS) {
       expect(browserExecCommandAllowed(host, classifyCommandLabel(label), noBuiltInOnly)).toBe(
@@ -285,6 +290,21 @@ describe("browserExecCommandAllowed", () => {
       );
     }
   });
+
+  it.each(["/auth", "/login", "/logout", "/login anthropic"])(
+    "runs the provider login %j in the extension alone, as a label and as a typed line",
+    (label) => {
+      const command = classifyCommandLabel(label);
+      const loginBuiltIns = builtInOnly("auth", "login", "logout");
+
+      expect(browserExecCommandAllowed("extension", command, loginBuiltIns)).toBe(true);
+      expect(browserExecCommandAllowed("webHost", command, loginBuiltIns)).toBe(false);
+      expect(browserExecCommandAllowed("restricted", command, loginBuiltIns)).toBe(false);
+      expect(browserSubmitAllowed("extension", label, loginBuiltIns)).toBe(true);
+      expect(browserSubmitAllowed("webHost", label, loginBuiltIns)).toBe(false);
+      expect(browserSubmitAllowed("restricted", label, loginBuiltIns)).toBe(false);
+    },
+  );
 
   it.each(["/settings", "/tools"])(
     "runs %j in the extension and not in the web host when it reaches the default branch",
@@ -492,9 +512,12 @@ describe("browserMenuEntries", () => {
       "/debug",
       "/tree",
       "/trust",
+      "/auth",
       "/tools",
       "/settings",
       "/help",
+      "/login",
+      "/logout",
       "/checkpoint",
       "/handoff",
       "/skill:lint",

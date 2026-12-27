@@ -25,6 +25,44 @@ export interface DeviceCodeActions {
   offerCopy: boolean;
 }
 
+/**
+ * A sign-in URL offered to the device the chat view runs on: the URL as selectable text, and
+ * Open and Copy URL buttons, for the caller to style and place. Neither runs until pressed.
+ * Undefined when `raw` is not a URL that may be opened.
+ */
+export function openHereLink(
+  raw: string,
+  post: (message: { kind: "open_external"; url: string }) => void,
+): { text: HTMLDivElement; open: HTMLButtonElement; copy: HTMLButtonElement } | undefined {
+  const url = openableExternalUrl(raw);
+  if (url === undefined) return undefined;
+  const text = document.createElement("div");
+  text.className = "pi-auth-oauth-url";
+  text.style.wordBreak = "break-all";
+  text.style.userSelect = "text";
+  text.textContent = url;
+  const open = document.createElement("button");
+  open.textContent = "Open";
+  open.addEventListener("click", () => post({ kind: "open_external", url }));
+  const copy = document.createElement("button");
+  copy.textContent = "Copy URL";
+  copy.addEventListener("click", () => {
+    // A page of an http origin has no clipboard.
+    const write = navigator.clipboard
+      ? navigator.clipboard.writeText(url)
+      : Promise.reject(new Error("no clipboard"));
+    write.then(
+      () => {
+        copy.textContent = "URL copied";
+      },
+      () => {
+        copy.textContent = "Copy failed, select the URL";
+      },
+    );
+  });
+  return { text, open, copy };
+}
+
 export class AuthPanel {
   readonly el: HTMLDivElement;
   private curProviders: ProviderInfo[] = [];
@@ -219,19 +257,30 @@ export class AuthPanel {
    * copy, marked as not opened, with no note that the browser opened, and the panel is brought up,
    * since the host's warning points here. With `device` the step gets a button for each action the
    * host offers (Open browser, Copy code), drawn under the instructions.
+   *
+   * With `openHereUrl` (a browser page's login) the host opened nothing either: the panel is
+   * brought up with the URL as text and, unless `device` brings its own buttons, Open and Copy URL.
    */
-  appendOAuthInfo(instructions?: string, notOpenedUrl?: string, device?: DeviceCodeActions): void {
-    if (notOpenedUrl !== undefined && !this.el.querySelector(".pi-auth-panel")) this.render();
+  appendOAuthInfo(
+    instructions?: string,
+    notOpenedUrl?: string,
+    device?: DeviceCodeActions,
+    openHereUrl?: string,
+  ): void {
+    const bringUp = notOpenedUrl !== undefined || openHereUrl !== undefined;
+    if (bringUp && !this.el.querySelector(".pi-auth-panel")) this.render();
     const target = this.el.querySelector(".pi-auth-panel");
     if (!target) return;
-    if (notOpenedUrl === undefined || instructions) {
+    if (!bringUp || instructions) {
       const msg = document.createElement("div");
       msg.className = "pi-auth-oauth-info";
       msg.textContent = instructions ?? "Browser opened for authentication...";
       target.appendChild(msg);
     }
+    if (openHereUrl !== undefined) this.appendOpenHere(target, openHereUrl, device === undefined);
     if (device && (device.offerOpen || device.offerCopy))
       target.appendChild(this.deviceActions(device));
+    if (openHereUrl !== undefined) this.el.style.display = "flex";
     if (notOpenedUrl === undefined) return;
     const row = document.createElement("div");
     row.className = "pi-auth-oauth-info pi-auth-oauth-info--not-opened";
@@ -244,6 +293,22 @@ export class AuthPanel {
     row.appendChild(url);
     target.appendChild(row);
     this.el.style.display = "flex";
+  }
+
+  private appendOpenHere(target: Element, url: string, withButtons: boolean): void {
+    const link = openHereLink(url, (message) => this.deps.postMsg(message));
+    if (!link) return;
+    const row = document.createElement("div");
+    row.className = "pi-auth-oauth-info";
+    row.appendChild(link.text);
+    target.appendChild(row);
+    if (!withButtons) return;
+    const actions = document.createElement("div");
+    actions.className = "pi-auth-oauth-info pi-auth-oauth-actions";
+    link.open.className = "pi-auth-btn pi-auth-btn--primary";
+    link.copy.className = "pi-auth-btn";
+    actions.append(link.open, link.copy);
+    target.appendChild(actions);
   }
 
   private deviceActions(device: DeviceCodeActions): HTMLDivElement {

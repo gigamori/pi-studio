@@ -572,6 +572,8 @@ export namespace ViewBoundMsg {
         multiline?: boolean;
         /** Mask the input (API keys and other `secret` login prompts). */
         secret?: boolean;
+        /** A URL the dialog offers to open or copy: the sign-in page of a page's OAuth login. */
+        link?: { url: string };
         sessionId?: string;
       }
     | { kind: "info"; title: string; body: string; copyText?: string }
@@ -599,7 +601,9 @@ export namespace ViewBoundMsg {
     /** `notOpened`: the host did not open `url` (not an http or https URL, or not safe to open), so
      *  the webview shows it as plain text, marked as not opened, and does not say a browser opened.
      *  A device code's login adds `userCode` and the actions the user may choose: `offerOpen` for
-     *  opening `url`, `offerCopy` for copying `userCode`. Nothing is opened or copied unasked. */
+     *  opening `url`, `offerCopy` for copying `userCode`. Nothing is opened or copied unasked.
+     *  `openHere`: a browser page's login. The host opened nothing, so the webview brings up the
+     *  panel and shows `url` for the device to open. */
     | {
         kind: "oauth_browser";
         url: string;
@@ -608,6 +612,7 @@ export namespace ViewBoundMsg {
         userCode?: string;
         offerOpen?: boolean;
         offerCopy?: boolean;
+        openHere?: boolean;
       }
     /** A login finished. `ok:false` without `error` means the user cancelled. */
     | { kind: "auth_done"; ok: boolean; error?: string };

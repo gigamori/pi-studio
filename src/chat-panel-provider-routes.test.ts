@@ -422,7 +422,7 @@ describe("ChatPanelProvider command routing table (P6)", () => {
 
     await provider.executeCommandByLabel("/login  Anthropic ", "surface-x");
 
-    expect(login).toHaveBeenCalledWith("Anthropic");
+    expect(login).toHaveBeenCalledWith("Anthropic", undefined);
   });
 
   it("passes the typed path of /import <path> and /export <path> to the session commands", async () => {

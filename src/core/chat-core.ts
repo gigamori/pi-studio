@@ -2649,6 +2649,8 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
   /**
    * Show an input dialog in the WebView and return the user's text (null = cancelled).
    * `owner`: see {@link confirmViaWebView} (U-A2, §2.3).
+   * `link`: a URL the dialog offers to open or copy. It is part of the event, so a dialog sent
+   * again carries it too.
    */
   inputViaWebView(
     message: string,
@@ -2658,6 +2660,7 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
     signal?: AbortSignal,
     owner?: string,
     blockedKind?: BlockedKind,
+    link?: { url: string },
   ): Promise<string | null> {
     const inputId = `input-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     return this.askViaWebView({
@@ -2665,7 +2668,15 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
       dialogKind: "input",
       pick: (s) => s.inputs,
       dialogId: inputId,
-      event: { kind: "input", inputId, message, placeholder, allowEmpty, secret },
+      event: {
+        kind: "input",
+        inputId,
+        message,
+        placeholder,
+        allowEmpty,
+        secret,
+        ...(link ? { link } : {}),
+      },
       signal,
       blockedKind,
     });

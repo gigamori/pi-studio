@@ -513,6 +513,61 @@ describe("AuthPanel stays inside its own element", () => {
   });
 });
 
+describe("AuthPanel — a browser page's login (openHere)", () => {
+  const url = "https://provider.test/authorize?state=1";
+
+  it("brings up a panel never opened, with the URL, Open and Copy URL", () => {
+    const { panel, posts } = setup();
+
+    panel.appendOAuthInfo("Sign in there", undefined, undefined, url);
+
+    expect(panel.el.style.display).toBe("flex");
+    expect(panel.el.textContent).toContain("Sign in there");
+    expect(panel.el.querySelector(".pi-auth-oauth-url")!.textContent).toBe(url);
+    expect(btn(panel.el, "Copy URL")).toBeDefined();
+    expect(posts).toEqual([]);
+    btn(panel.el, "Open")!.click();
+    expect(posts).toEqual([{ kind: "open_external", url }]);
+  });
+
+  it("does not say a browser was opened when there are no instructions", () => {
+    const { panel } = setup();
+    panel.open([]);
+    panel.close();
+
+    panel.appendOAuthInfo(undefined, undefined, undefined, url);
+
+    expect(panel.el.style.display).toBe("flex");
+    expect(panel.el.textContent).not.toContain("Browser opened");
+  });
+
+  it("draws the device code's own buttons under the URL", () => {
+    const { panel } = setup();
+
+    panel.appendOAuthInfo(
+      "Enter code: ABCD-1234",
+      undefined,
+      { url, userCode: "ABCD-1234", offerOpen: true, offerCopy: true },
+      url,
+    );
+
+    expect(panel.el.querySelector(".pi-auth-oauth-url")!.textContent).toBe(url);
+    expect(btn(panel.el, "Open browser")).toBeDefined();
+    expect(btn(panel.el, "Copy code")).toBeDefined();
+    expect(btn(panel.el, "Open")).toBeUndefined();
+    expect(btn(panel.el, "Copy URL")).toBeUndefined();
+  });
+
+  it("drops the step when the login finishes", () => {
+    const { panel } = setup();
+    panel.appendOAuthInfo("Sign in there", undefined, undefined, url);
+
+    panel.finalizeLogin({ ok: true });
+
+    expect(panel.el.querySelectorAll(".pi-auth-oauth-info")).toHaveLength(0);
+  });
+});
+
 describe("AuthPanel — backdrop click listener registration (D-f)", () => {
   it("registers the click-to-close listener once, not once per render()", () => {
     const { panel } = setup();
