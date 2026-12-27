@@ -1181,6 +1181,8 @@ export class OverlayCustom {
     window.addEventListener("focus", () => {
       if (!this._isOpen) return;
       setTimeout(() => {
+        // A test environment's teardown can remove the DOM globals before this timer runs.
+        if (typeof document === "undefined") return;
         const active = document.activeElement;
         if (this._isOpen && (!active || active === document.body)) this.focusInput();
       }, 0);

@@ -1502,6 +1502,26 @@ browser engine.
 
 Pinned by the `inert` assertions in `src/webview/providers-panel-models-dev.test.ts`, which read the attribute and drive no input through it.
 
+### A timer the page code started can run after the environment has removed the DOM globals
+
+The `setTimeout` that module code calls is Node's own timer, not one happy-dom
+tracks, so the window's teardown at the end of a test file does not clear it.
+The environment's teardown removes `document` and the other DOM globals from
+`globalThis`; a pending callback that runs after that and reads `document`
+throws `ReferenceError: document is not defined`, and vitest can report it as
+an unhandled error against the file that was running. So a delayed callback in
+the webview modules that reads the global `document` returns when
+`typeof document === "undefined"`. Observed on 2026-12-27: a CI run failed with
+that error raised from the `history` handler's 200 ms timer, and a diagnostic
+run on Linux recorded app timers running after the teardown with `document`
+undefined. Why only some such runs report the error was not established.
+
+Pinned by `src/webview/webview-entry.teardown-timers.test.ts`, which fakes
+`setTimeout`, deletes `document` from `globalThis` (an own, configurable
+property) and advances the timers; it fails if `document` stops being an own
+property of `globalThis`. Not pinned: that the teardown removes the globals
+while such a timer is pending; the test removes `document` itself.
+
 ## Unicode
 
 ### Whole-string and per-character case folding disagree on final sigma

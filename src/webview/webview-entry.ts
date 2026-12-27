@@ -683,6 +683,8 @@ function scheduleDiffInjection(): void {
 // ── Branch summary injection ────────────────────────────────────────────────
 
 function injectBranchSummary(parentId: string, summary: string, summaryId: string): void {
+  // Called from a 200 ms timer: the same teardown case as injectCopyIcons.
+  if (typeof document === "undefined") return;
   // Remove existing summary for the same entry (toggle off if already shown)
   const existing = document.querySelector(`[data-branch-summary-id="${summaryId}"]`);
   if (existing) {
@@ -2989,6 +2991,10 @@ function onBranchClick(e: MouseEvent): void {
 }
 
 function injectCopyIcons(): void {
+  // A test file's environment teardown removes the DOM globals while a native timer that calls
+  // this (the history handler's 200 ms pass) can still be pending. A real webview keeps its
+  // document, so the early return changes nothing there.
+  if (typeof document === "undefined") return;
   const turns = groupTurns();
 
   const allMsgEls = Array.from(
@@ -3081,7 +3087,9 @@ function reportMarkdownColumns(): void {
   }
 }
 
+// Called from 150 ms and 200 ms timers: the same teardown case as injectCopyIcons.
 function reportViewportWidth(): void {
+  if (typeof document === "undefined") return;
   reportMarkdownColumns();
   const probe = document.createElement("span");
   probe.style.fontFamily = "var(--vscode-editor-font-family, monospace)";
@@ -3627,6 +3635,8 @@ function registerViewHandlers(): void {
         // render as their own elements and are not in the user/assistant DOM set).
         // A re-init re-rendered the transcript meanwhile: the captured index is stale then.
         if (composer.bindingGeneration !== binding) return;
+        // The same teardown case as injectCopyIcons.
+        if (typeof document === "undefined") return;
         const msgs = bridge.state.messages as any[] | undefined;
         if (!msgs) return;
         const dataIdx = msgs.findIndex((m) => m && m.entryId === scrollId);
