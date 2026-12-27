@@ -44,12 +44,12 @@ vi.mock("@gigamori/pi-role-mode", () => ({ createRoleModeExtension: () => () => 
 vi.mock("@gigamori/pi-skill-fork", () => ({ createSkillForkExtension: () => () => {} }));
 vi.mock("@gigamori/pi-taskflow", () => ({ createTaskflowExtension: () => () => {} }));
 vi.mock("@gigamori/pi-claude-agent-sdk", () => ({ createPiClaudeAgentExtension: () => () => {} }));
-const mcpOptionsSeen = vi.hoisted(() => [] as Array<{ openUrl?: (url: string) => void }>);
+const mcpOptionsSeen = vi.hoisted(() => [] as Array<{ openUrl?: (url: string) => boolean }>);
 vi.mock("./mcp-host.ts", async (importOriginal) => {
   const actual = await importOriginal<Record<string, any>>();
   return {
     ...actual,
-    createStudioMcpExtension: (host: unknown, options: { openUrl?: (url: string) => void }) => {
+    createStudioMcpExtension: (host: unknown, options: { openUrl?: (url: string) => boolean }) => {
       mcpOptionsSeen.push(options);
       return actual.createStudioMcpExtension(host, options);
     },
@@ -58,10 +58,11 @@ vi.mock("./mcp-host.ts", async (importOriginal) => {
 
 await import("../vscode-platform.ts");
 const { getBuiltinExtensionEntries } = await import("./index.ts");
+const { runWithOrigin } = await import("../core/origin-context.ts");
 
-function sessionOpenUrl(): (url: string) => void {
+function sessionOpenUrl(options: { sharedHost?: boolean } = {}): (url: string) => boolean {
   mcpOptionsSeen.length = 0;
-  getBuiltinExtensionEntries();
+  getBuiltinExtensionEntries(options);
   const openUrl = mcpOptionsSeen.at(-1)?.openUrl;
   if (!openUrl) throw new Error("the main session's MCP extension was given no openUrl");
   return openUrl;
@@ -98,5 +99,52 @@ describe("the URL opener the main session's MCP extension is given", () => {
     expect(opened).toEqual([]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("not http or https");
+  });
+});
+
+const page = { surfaceId: "browser-1", sessionId: "s1", fromBrowser: true };
+const vsCode = { surfaceId: "sidebar", sessionId: "s1", fromBrowser: false };
+const URL_HERE = "https://auth.example.com/authorize?client_id=x";
+
+describe("the URL opener and the face that started the sign-in", () => {
+  beforeEach(() => {
+    opened.length = 0;
+    warnings.length = 0;
+  });
+
+  it("leaves the URL to a browser page that started the work, also after an await", async () => {
+    const openUrl = sessionOpenUrl();
+
+    const left = await runWithOrigin(page, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      return openUrl(URL_HERE);
+    });
+
+    expect(left).toBe(true);
+    expect(opened).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it.each([
+    ["work with no face behind it", undefined, {}],
+    ["a face of VS Code", vsCode, {}],
+    ["a browser page of a Restricted access host", page, { sharedHost: true }],
+  ])("opens the URL for %s", (_label, origin, options) => {
+    const openUrl = sessionOpenUrl(options);
+
+    const left = origin ? runWithOrigin(origin, () => openUrl(URL_HERE)) : openUrl(URL_HERE);
+
+    expect(left).toBe(false);
+    expect(opened).toEqual([URL_HERE]);
+  });
+
+  it("does not leave a URL that is not http or https to the page, and says so", () => {
+    const openUrl = sessionOpenUrl();
+
+    const left = runWithOrigin(page, () => openUrl("javascript:alert(1)"));
+
+    expect(left).toBe(false);
+    expect(opened).toEqual([]);
+    expect(warnings).toHaveLength(1);
   });
 });

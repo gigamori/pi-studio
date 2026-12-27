@@ -405,7 +405,8 @@ VS Code・別リポジトリの Web ホスト・pi CLI は `~/.pi/agent` を loc
 - Power access のセッション一覧のために `activationEvents` に `onStartupFinished` があるので、設定によらず、すべてのウィンドウが起動後に拡張を activate する（bundle を読み込む）。サーバを起動するのは `pi.browserAccess.power.enabled` が on のときだけ（受容。activationEvents は設定で切り替えられない）。
 - ページの色は暗い色に固定で、VS Code の配色に追従しない（D14）。
 - 別リポジトリは pi-studio の内部（`ChatCore` の hook、`src/browser/`、plugin のモジュール）に依存し、pi-studio の変更で壊れうる。D3 の契約と `check-web-graph` で守る（[architecture.md](architecture.md) の「別リポジトリの Web ホストとの契約」）。
-- `platform()` を通すが送り元で振り分けない呼び出しは、ページから届いても VS Code に出る: todolist の保存ダイアログ、`/kanban` のパネル、MCP サインインの URL、compact のステータスバーの表示。拡張が増えれば同じ形のものが増える。
+- `platform()` を通すが送り元で振り分けない呼び出しは、ページから届いても VS Code に出る: todolist の保存ダイアログ、`/kanban` のパネル、compact のステータスバーの表示。拡張が増えれば同じ形のものが増える。
+- 別の overlay が開いている間に `/mcp` を打つと、マネージャの画面は順番を待つ。待った画面の起点は、前の overlay を閉じた面になりうる（未修正。確認日 2026-12-27。ソースからの推論）。起点はサインインの URL を PC で開くかどうかを決めるので、2 つの面を同時に操作すると、ページで打った `/mcp` のサインインが PC で開く（逆も起きる）。画面の URL のリンクは、どちらの場合も出る。
 - `ext_viewport_width` で uiContext に渡す幅は `representativeViewportWidth(セッションの id)` の値になる。この関数の sidebar の枝は sidebar がどのセッションを表示しているかを見ないので、sidebar が幅を申告済みなら、別のセッションをページだけが表示していても、そのセッションの幅は sidebar の幅になる（未修正。この組み合わせのテストは無い）。
 - 面単位の付け替え（ページでの `/new` など）では、付け替え前のセッションの保留中の確認は、そのまま待ち続ける（sidebar がタブを切り替えたときと同じ）。
 - ページの info card の Copy ボタンが失敗した（ブラウザが拒否した、secure context でなく `navigator.clipboard` が無い）ときは、本文を選択状態にして手でコピーさせる。選択されるのは card に表示している本文で、host が 256 KiB で切った本文のときは切った後の本文になり、`copyText` の全文ではない（経緯は [design-notes.md](design-notes.md) の「ページからのコピー」）。

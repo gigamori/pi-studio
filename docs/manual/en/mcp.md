@@ -67,7 +67,7 @@ Servers come from `<agentDir>/mcp.json` (user level) and, in a trusted workspace
 
 - Servers connect in the background when a session starts. The first prompt waits up to 10 seconds for servers with `direct` tools; their tools appear once connected.
 - Each chat tab connects the servers itself, when its session is loaded (a new tab, or a restored tab once you switch to it), and disconnects them when the tab is closed or the last chat view of the window closes. With several tabs loaded, each stdio server runs once per tab.
-- `/mcp` without arguments opens the manager (see [Manager](#manager)). `/mcp login <server>`, `/mcp logout <server>`, and `/mcp reconnect <server>` act on one server without the manager; an OAuth sign-in opens the browser (only for an `http` or `https` authorization URL; any other scheme is not opened and a warning is shown), shows the authorization URL in a notification, and asks in an input dialog for the URL the browser was redirected to (paste it when the browser runs on another machine). OAuth credentials are stored in `<agentDir>/mcp-auth.json`, the same file the pi CLI uses. Server log messages go to `<agentDir>/mcp.log`.
+- `/mcp` without arguments opens the manager (see [Manager](#manager)). `/mcp login <server>`, `/mcp logout <server>`, and `/mcp reconnect <server>` act on one server without the manager; an OAuth sign-in opens the browser (only for an `http` or `https` authorization URL; any other scheme is not opened and a warning is shown), shows the authorization URL in a notification, and asks in an input dialog for the URL the browser was redirected to (paste it when the browser runs on another machine). A sign-in started from a Power access page does not open the browser of this PC ([Signing in from a Power access page](#signing-in-from-a-power-access-page)). OAuth credentials are stored in `<agentDir>/mcp-auth.json`, the same file the pi CLI uses. Server log messages go to `<agentDir>/mcp.log`.
 - Servers that offer resources add the tools `list_mcp_resources`, `list_mcp_resource_templates`, and `read_mcp_resource`.
 - The text a tool returns to the model is stripped of ANSI escape sequences and control characters (TAB, LF, CR kept), and so are the strings and object keys in its `structuredContent`, which another tool that calls an MCP tool receives instead of the text. Text over 20 KB reaches the model with its middle cut out, and the full text is saved to a temp file; the saved file is not stripped. This is a mitigation, not a security boundary.
 - A stdio server receives only a short list of environment variables plus its configured `env`: on Windows `APPDATA`, `HOMEDRIVE`, `HOMEPATH`, `LOCALAPPDATA`, `PATH`, `PROCESSOR_ARCHITECTURE`, `SYSTEMDRIVE`, `SYSTEMROOT`, `TEMP`, `USERNAME`, `USERPROFILE`, `PROGRAMFILES`, elsewhere `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM`, `USER`. On Windows the operating system also passes `LOGONSERVER`, `USERDOMAIN`, and `WINDIR` to the child process. The pi CLI passes its whole environment, so a server that works in the CLI can fail in Pi Studio for a missing variable; add it to the server's `env`.
@@ -93,6 +93,17 @@ A change of exposure or of enabled takes effect at once, with no `/reload`, in t
 **Exposure `codemode`.** Choosing `codemode` for a server writes `"exposure": "codemode"` to the `mcp.json` that defines it, so the choice is still there after `/reload` and after a restart. (pi's own manager deletes the key instead, because `codemode` is pi's default; Pi Studio reads a missing `exposure` as `direct`, so it writes the value.) The server's tools are then not declared to the model, and the scripts of the `codemode` tool call them (see [codemode.md](codemode.md)). That works while `pi.codemode.enabled` is on; while it is off the tools are registered, and only `tool_search`, when it is on, can load them for the model.
 
 If the sign-in screen gives you no way to copy the URL, see [Troubleshooting](#troubleshooting).
+
+## Signing in from a Power access page
+
+When you start a sign-in from a [Power access](browser-access.md) page, the browser of this PC is not opened. You open the sign-in page on the device you are on, from the page:
+
+- **`/mcp login <server>`** shows a dialog that waits for the redirect URL. The dialog also shows the sign-in URL, with **Open** and **Copy URL**. Use this from another device: the dialog has an ordinary input box to paste into. The dialog appears in every view of the session; pressing **Open** in VS Code opens the browser of this PC.
+- **The manager** (`/mcp`, then **Sign in**) shows the sign-in URL as a link on its screen.
+
+After you approve, the browser goes to an address of this PC (`http://127.0.0.1:…/callback?…`). In a browser on this PC the sign-in completes by itself. On another device that address does not load: copy it from the browser's address bar, paste it into the input of the sign-in, and press Enter. The pasted address carries the authorization code over the page's connection, so from another device use an `https` origin ([security-browser-access.md](security-browser-access.md#browser-access-power-access)).
+
+The sign-in waits 5 minutes. After that it fails with a notice, also while the dialog is open; run it again.
 
 ## tool_search
 

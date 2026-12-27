@@ -3398,7 +3398,7 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
         // ownerless call sites that let confirmViaWebView default it).
         return this.confirmViaWebView(`[${name}] ${msg}`, btns, signal, sessionId, blockedKind);
       },
-      inputViaWebView: (msg, ph, allowEmpty, secret, signal, blockedKind) => {
+      inputViaWebView: (msg, ph, allowEmpty, secret, signal, blockedKind, link) => {
         const name =
           this.sessionTabRegistry.tabs.find((t) => t.sessionId === sessionId)?.name ??
           sessionId.slice(0, 8);
@@ -3410,6 +3410,7 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
           signal,
           sessionId,
           blockedKind,
+          link,
         );
       },
       editorViaWebView: (msg, val) => {

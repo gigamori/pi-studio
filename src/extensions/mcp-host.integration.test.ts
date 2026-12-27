@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ import {
 
 const toggles = new Map<string, unknown>();
 const transportHook = vi.hoisted(() => ({ create: undefined as undefined | (() => unknown) }));
+const externalUrls = vi.hoisted(() => [] as string[]);
 const notices = vi.hoisted(() => ({
   info: [] as string[],
   warning: [] as string[],
@@ -48,7 +50,12 @@ vi.mock("vscode", () => ({
     showWarningMessage: (message: string) => notices.warning.push(message),
     createOutputChannel: () => ({ appendLine() {}, show() {}, dispose() {} }),
   },
-  env: { openExternal: () => Promise.resolve(true) },
+  env: {
+    openExternal: (uri: { toString(): string }) => {
+      externalUrls.push(uri.toString());
+      return Promise.resolve(true);
+    },
+  },
   commands: { registerCommand: () => ({ dispose() {} }) },
   Uri: {
     parse: (value: string) => ({ toString: () => value }),
@@ -70,13 +77,18 @@ vi.mock("@gigamori/pi-role-mode", () => ({ createRoleModeExtension: () => () => 
 vi.mock("@gigamori/pi-skill-fork", () => ({ createSkillForkExtension: () => () => {} }));
 vi.mock("@gigamori/pi-taskflow", () => ({ createTaskflowExtension: () => () => {} }));
 vi.mock("@gigamori/pi-claude-agent-sdk", () => ({ createPiClaudeAgentExtension: () => () => {} }));
-vi.mock("./mcp-transport.ts", async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  createDefaultTransport: () => transportHook.create!(),
-}));
+vi.mock("./mcp-transport.ts", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, any>>();
+  return {
+    ...actual,
+    createDefaultTransport: (...args: unknown[]) =>
+      transportHook.create ? transportHook.create() : actual.createDefaultTransport(...args),
+  };
+});
 
 await import("../vscode-platform.ts");
 const { createExtensionUIContext, createStubTheme } = await import("../extension-ui-context.ts");
+const { runWithOrigin } = await import("../core/origin-context.ts");
 const { loadMcpConfigWithDirectDefault } = await import("./mcp-config.ts");
 const { DEMOTED_TOOLS_NOTICE, isMcpToolName, wrapMcpExtension } = await import("./mcp-host.ts");
 const { getBuiltinExtensionEntries, getChildExtensionEntries, getBuiltinExtensionLoaderOptions } =
@@ -1198,6 +1210,161 @@ describe("child services lease: where the MCP extension's tool actions land", ()
       expect(hasSearch(childA)).toBe(true);
     } finally {
       await endAll([childA], [a.services], held.release);
+    }
+  });
+});
+
+async function oauthServer() {
+  const issued = new Map<string, string>();
+  const tokens = new Set<string>();
+  let origin = "";
+  const read = async (request: IncomingMessage) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    return Buffer.concat(chunks).toString("utf8");
+  };
+  const json = (response: ServerResponse, status: number, body: unknown) =>
+    response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+  const handle = async (request: IncomingMessage, response: ServerResponse) => {
+    const path = new URL(request.url!, origin).pathname;
+    if (path === "/mcp") {
+      if (request.method !== "POST") return void response.writeHead(405).end();
+      if (!tokens.has(request.headers.authorization?.replace(/^Bearer /, "") ?? "")) {
+        const metadata = `${origin}/.well-known/oauth-protected-resource/mcp`;
+        response.writeHead(401, { "www-authenticate": `Bearer resource_metadata="${metadata}"` });
+        return void response.end();
+      }
+      const message = JSON.parse(await read(request));
+      if (message.id === undefined) return void response.writeHead(202).end();
+      const result =
+        message.method === "initialize"
+          ? {
+              protocolVersion: message.params.protocolVersion,
+              capabilities: { tools: {} },
+              serverInfo: { name: "docs", version: "1" },
+            }
+          : { tools: [{ name: "whoami", inputSchema: { type: "object", properties: {} } }] };
+      return void json(response, 200, { jsonrpc: "2.0", id: message.id, result });
+    }
+    if (path === "/.well-known/oauth-protected-resource/mcp") {
+      return void json(response, 200, {
+        resource: `${origin}/mcp`,
+        authorization_servers: [origin],
+      });
+    }
+    if (path === "/.well-known/oauth-authorization-server") {
+      return void json(response, 200, {
+        issuer: origin,
+        authorization_endpoint: "https://auth.example.invalid/authorize",
+        token_endpoint: `${origin}/token`,
+        registration_endpoint: `${origin}/register`,
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        token_endpoint_auth_methods_supported: ["none"],
+      });
+    }
+    if (path === "/register") {
+      return void json(response, 201, { ...JSON.parse(await read(request)), client_id: "c1" });
+    }
+    if (path === "/token") {
+      const code = new URLSearchParams(await read(request)).get("code") ?? "";
+      if (!issued.delete(code)) return void json(response, 400, { error: "invalid_grant" });
+      tokens.add(`access-${code}`);
+      return void json(response, 200, {
+        access_token: `access-${code}`,
+        token_type: "Bearer",
+        expires_in: 3600,
+      });
+    }
+    response.writeHead(404).end();
+  };
+  const server = createServer((request, response) => {
+    void handle(request, response).catch(() => response.writeHead(500).end());
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  return {
+    url: `${origin}/mcp`,
+    approve(authorizationUrl: string) {
+      const asked = new URL(authorizationUrl);
+      const code = `code-${issued.size + 1}`;
+      issued.set(code, asked.searchParams.get("state")!);
+      const redirect = new URL(asked.searchParams.get("redirect_uri")!);
+      redirect.searchParams.set("code", code);
+      redirect.searchParams.set("state", asked.searchParams.get("state")!);
+      return redirect.href;
+    },
+    close: () => {
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+describe("/mcp login through the built-in mcp entry", () => {
+  const page = { surfaceId: "browser-1", sessionId: "s1", fromBrowser: true };
+  const vsCode = { surfaceId: "sidebar", sessionId: "s1", fromBrowser: false };
+
+  it.each([
+    ["a browser page", page, true],
+    ["a face of VS Code", vsCode, false],
+  ])("typed on %s, completes by a pasted redirect URL", async (_label, origin, fromPage) => {
+    toggles.set("mcp.enabled", true);
+    externalUrls.length = 0;
+    const server = await oauthServer();
+    try {
+      writeFileSync(
+        join(root, "agent", "mcp.json"),
+        JSON.stringify({ mcpServers: { docs: { url: server.url } } }),
+      );
+      const runtime = await ModelRuntime.create({
+        credentials: new InMemoryCredentialStore(),
+        modelsPath: null,
+        refreshOnCreate: false,
+      });
+      runtime.registerNativeProvider(faux.provider);
+      const services = await createAgentSessionServices({
+        cwd,
+        agentDir: join(root, "agent"),
+        modelRuntime: runtime,
+        resourceLoaderOptions: {
+          noSkills: true,
+          noPromptTemplates: true,
+          noThemes: true,
+          noContextFiles: true,
+          extensionFactories: getBuiltinExtensionEntries(),
+          ...getBuiltinExtensionLoaderOptions(),
+        },
+      });
+      const { session } = await createAgentSessionFromServices({
+        services,
+        sessionManager: SessionManager.inMemory(cwd),
+        model: faux.getModel(),
+      });
+      const announced = () =>
+        notices.info.map((text) => /https:\S+/.exec(text)?.[0]).find((url) => url !== undefined);
+      const links: Array<{ url: string } | undefined> = [];
+      const ui = createExtensionUIContext({
+        inputViaWebView: async (...args: unknown[]) => {
+          const link = args[6] as { url: string } | undefined;
+          links.push(link);
+          return server.approve(link?.url ?? announced()!);
+        },
+        postEvent: () => {},
+        setWebViewTitle: () => {},
+      } as never);
+      await session.bindExtensions({ uiContext: ui, mode: "rpc" });
+
+      await runWithOrigin(origin, () => session.prompt("/mcp login docs"));
+
+      const url = announced();
+      expect(url).toContain("https://auth.example.invalid/authorize?");
+      expect(links).toEqual([fromPage ? { url } : undefined]);
+      expect(externalUrls).toEqual(fromPage ? [] : [url]);
+      expect(notices.info).toContain('Signed in to MCP server "docs" (1 tools).');
+      await session.extensionRunner.emit({ type: "session_shutdown", reason: "quit" });
+    } finally {
+      await server.close();
     }
   });
 });

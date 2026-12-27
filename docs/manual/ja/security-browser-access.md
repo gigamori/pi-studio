@@ -42,6 +42,7 @@ Power access の鍵は 3 種類あります。寿命が短い順に並べます�
 - ページが見せている VS Code のチャットタブを、ページ上の確認の後に、閉じられます（**×** ボタン）。どのタブかは、ページが言うことではなく、要求が来た接続から拡張が決めます。ページにほかのタブを閉じさせるものではなく、別プロセスの Web ホストにはこの操作がありません。
 - `/browser` を実行できます。Power access のページでは `/browser` が使えます。Browser Access の状態をページの中にテキストで見せ、その操作を実行します。チャットを開く、Power access の URL をコピーする、Power access を **reset**・**stop** する、Restricted access を **start**・**stop**・**restart** する、です（[browser-access.md](browser-access.md#ページで使えるもの)）。Reset は、確認が VS Code に出ます。Restricted access のページと別プロセスの Web ホストは `/browser` を断ります。
 - provider にサインイン・サインアウトでき、pi の `auth.json` の API キーを保存・差し替え・削除できます（[authentication.md](authentication.md#power-access-のページからサインインする)）。この認証情報は、Restricted access のメンバーのモデル呼び出しにも使われます（[誰のサインインで、誰の費用か](browser-access.md#始める前に)）。
+- `pi.mcp.enabled` が on なら、`/mcp` で MCP サーバにサインイン・サインアウトでき、その OAuth の認証情報を `<agentDir>/mcp-auth.json` に保存・削除できます（[mcp.md](mcp.md#power-access-のページからサインインする)）。
 - VS Code のチャットより少ないことしかできません。VS Code のウィンドウが要るコマンドは、隠すだけでなく拡張が拒否します。チャットに入力するシェルコマンド（`!`、`!!`、`/bash`、`/bash!`）は常に拒否します。
 - [アクセス規則](security.md#アクセス規則)の変更は承認できません。承認できるのは VS Code の通知と **Pi: Review Access Rules** だけです。
 - コピー: ページが頼むコピー（`/copy`、コピーのボタン）は、この PC のクリップボードに書きません。ページはカードで本文を受け取り、カードの **Copy** ボタンが、ページが動く端末のクリップボードに書きます。

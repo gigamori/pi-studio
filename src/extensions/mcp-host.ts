@@ -2,7 +2,7 @@
  * How pi-studio hosts pi's built-in MCP extension (`createMcpExtension`).
  *
  * The main session loads it as the built-in entry `builtin:mcp`; child sessions load it from the
- * registration row `@gigamori/pi-mcp`. Both go through wrapMcpExtension, which adds six things
+ * registration row `@gigamori/pi-mcp`. Both go through wrapMcpExtension, which adds seven things
  * around the upstream factory and leaves the factory itself untouched:
  *
  * - Start once per key. Each main session has its own services and so its own instance of this
@@ -31,6 +31,13 @@
  *   `"tui"`. A call with arguments (`login`, `logout`, `reconnect`) keeps the real context and the
  *   notify and input-dialog path. Source: pi coding-agent `extensions/mcp/index.ts`, the mode
  *   checks in the `mcp` command handler. Remove it when upstream shows the manager in `"rpc"` mode.
+ * - Sign-in link. `StudioMcpOptions.openUrl` may leave an authorization URL to the browser page
+ *   that started the work, instead of opening it on the PC. The manager already shows the URL as a
+ *   link. `/mcp login` puts it only into a notification, which its input dialog covers, so for each
+ *   call with arguments the wrap keeps the URL left to the page and hands the handler a context
+ *   whose `ui.input` carries it as the dialog's link. Upstream calls `openUrl` before it asks for
+ *   the redirect URL; mcp-host.integration.test.ts runs the real extension, so a change of that
+ *   order fails there.
  * - Demotion notice. Upstream moves a `direct` tool whose parameter names providers reject to
  *   `codemode` and lists it in its "MCP servers need attention" notification, which does not say
  *   how to call it. pi-studio leaves codemode off by default, so the tool cannot be called. The
@@ -55,6 +62,7 @@
  * declaration already started MCP. `include` changes nothing.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   type ExtensionAPI,
   type ExtensionCommandContext,
@@ -64,6 +72,7 @@ import {
   getAgentDir,
 } from "@earendil-works/pi-coding-agent";
 import { isToolDeclaredChild } from "@gigamori/pi-child-session-core";
+import { withDialogLink } from "../extension-ui-context.ts";
 import { loadMcpConfigWithDirectDefault, updateMcpConfigEntry } from "./mcp-config.ts";
 import { createDefaultTransport } from "./mcp-transport.ts";
 
@@ -263,11 +272,52 @@ function withDemotionReport(
   });
 }
 
-/** The `mcp` command's options, with a handler that shows the manager for a call without arguments. */
-function showManagerWithoutArguments(options: CommandOptions): CommandOptions {
+/** One `/mcp` call with arguments: the authorization URL it left to the page, once it has. */
+interface SignInCall {
+  url?: string;
+}
+
+// Kept per call, so two sign-ins that overlap in one session do not take each other's URL.
+const signInCalls = new AsyncLocalStorage<SignInCall>();
+
+/**
+ * The command context whose `ui.input` offers `call.url` as the dialog's link, when there is one.
+ * Every other property is read from the original at access time.
+ */
+function withSignInLink(ctx: ExtensionCommandContext, call: SignInCall): ExtensionCommandContext {
+  return new Proxy(ctx, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop, target);
+      if (prop !== "ui") return value;
+      const ui: ExtensionCommandContext["ui"] = value;
+      return new Proxy(ui, {
+        get(uiTarget, member) {
+          if (member !== "input") return Reflect.get(uiTarget, member, uiTarget);
+          const input: ExtensionCommandContext["ui"]["input"] = (title, placeholder, opts) =>
+            ui.input(
+              title,
+              placeholder,
+              call.url === undefined ? opts : withDialogLink(opts, call.url),
+            );
+          return input;
+        },
+      });
+    },
+  });
+}
+
+/**
+ * The `mcp` command's options, with a handler that shows the manager for a call without arguments
+ * and offers a sign-in URL left to the page in the input dialog of a call with arguments.
+ */
+function wrapMcpCommand(options: CommandOptions): CommandOptions {
   return {
     ...options,
-    handler: (args, ctx) => options.handler(args, args.trim() === "" ? withTuiMode(ctx) : ctx),
+    handler: (args, ctx) => {
+      if (args.trim() === "") return options.handler(args, withTuiMode(ctx));
+      const call: SignInCall = {};
+      return signInCalls.run(call, () => options.handler(args, withSignInLink(ctx, call)));
+    },
   };
 }
 
@@ -434,10 +484,7 @@ export function wrapMcpExtension(inner: ExtensionFactory, host: McpHostContext):
       get(target, prop) {
         if (prop === "registerCommand") {
           return (name: string, options: CommandOptions) =>
-            target.registerCommand(
-              name,
-              name === MCP_COMMAND ? showManagerWithoutArguments(options) : options,
-            );
+            target.registerCommand(name, name === MCP_COMMAND ? wrapMcpCommand(options) : options);
         }
         if (prop !== "on") return Reflect.get(target, prop, target);
         return (event: string, inner: Handler) => {
@@ -476,8 +523,11 @@ export function wrapMcpExtension(inner: ExtensionFactory, host: McpHostContext):
 }
 
 export interface StudioMcpOptions {
-  /** Opens an OAuth authorization URL (the host's browser). */
-  openUrl?: (url: string) => void;
+  /**
+   * Opens an OAuth authorization URL (the host's browser). True: the host did not open it and leaves
+   * it to the browser page that started the work, which has to show it.
+   */
+  openUrl?: (url: string) => boolean;
 }
 
 /**
@@ -492,6 +542,14 @@ export function createStudioMcpExtension(
   host: McpHostContext,
   options: StudioMcpOptions = {},
 ): ExtensionFactory {
+  const { openUrl } = options;
+  const openOrKeep =
+    openUrl &&
+    ((url: string) => {
+      if (!openUrl(url)) return;
+      const call = signInCalls.getStore();
+      if (call) call.url = url;
+    });
   const inner: ExtensionFactory = (pi) =>
     createMcpExtension({
       loadConfig: (ctx) =>
@@ -502,7 +560,7 @@ export function createStudioMcpExtension(
         }),
       createTransport: createDefaultTransport,
       updateConfig: updateMcpConfigEntry,
-      ...(options.openUrl ? { openUrl: options.openUrl } : {}),
+      ...(openOrKeep ? { openUrl: openOrKeep } : {}),
     })(pi);
   return wrapMcpExtension(inner, host);
 }

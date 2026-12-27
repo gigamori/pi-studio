@@ -6937,6 +6937,23 @@ btw・skill-fork・taskflow と pi CLI の subagent は、子の services（`Mod
 - 2 秒を超える書き込みの時間の差は、mock のセッションと fake timer の probe で見ただけで、実際の拡張の module と実 VSIX では観測していない。変更前の実装でも流していない。
 - 拡張の `shutdownChildServices` を使う第三者の pi package を load したときの、違いが起きる機会は見ていない。
 
+## ページから始めた MCP のサインインは、PC のブラウザを開かない（2026-12-27）
+
+Power access のページから `/mcp` や `/mcp login` でサインインを始めると、PC の VS Code が認可 URL を開こうとしていた（隔離環境の実行で確認）。サインインはページだけで完了できたが、`/mcp login` の URL は入力ダイアログの裏の通知にしか出なかった。
+
+- 判定は `openExternalUrl` の 1 か所に置き、`currentOrigin().fromBrowser` を読む。上流の `openUrl` は URL しか渡さないので、入口で起点を決めて引数で渡す形は取れない。`browserOriginFace()` は使わない: ページが別のセッションへ移った後も、ページが始めたサインインのままにする。
+- `/mcp login` は、入力ダイアログに URL と Open・Copy URL を出す（利用者の決定）。
+- コールバックと 5 分の時間切れは変えていない。
+
+採らなかった案:
+
+- `vscode-platform.ts` の `env.openExternal` でページの起点をすべて止める: `/share` の途中でページが閉じると結果は VS Code の通知に出て、その「Open」が何も起こさなくなる。今後の呼び出し元も黙って開かなくなる。
+- `/mcp login` でも `/mcp` と同じ画面を出す: 画面の入力欄は見えない textarea で、スマホで貼れない可能性がある。
+- PC で開くのを止めるだけ: URL がダイアログの裏に残り、ページからは使えない。
+- 通知の文から URL を取り出す: 上流の文言に依る。
+- コールバックを LAN に開く: 戻り先は loopback に限られ、端末のブラウザは自分自身に戻る。
+- 上流の dialog の options に `link` を足してもらう: 上流の採否と版上げを待つことになる。
+
 ## 関連ドキュメント
 
 - [known-issues.md](known-issues.md) — 現在も未解決の問題・制約

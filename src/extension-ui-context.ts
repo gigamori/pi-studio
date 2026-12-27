@@ -55,6 +55,8 @@ interface Bridge {
     secret?: boolean,
     signal?: AbortSignal,
     blockedKind?: BlockedKind,
+    /** A URL the dialog offers to open or copy (`withDialogLink`). */
+    link?: { url: string },
   ) => Promise<string | null>;
   editorViaWebView: (message: string, value: string) => Promise<string | null>;
   selectViaWebView: (
@@ -391,6 +393,23 @@ function toTypedText(text: string): string | null {
   // oxlint-disable-next-line no-control-regex -- the control characters are what is removed
   const clean = text.replace(/[\x00-\x1f\x7f-\x9f]/g, "");
   return clean || null;
+}
+
+// ── Dialog link ──────────────────────────────────────────────────────────────
+
+// pi's ExtensionUIDialogOptions has no link. The key is not exported, so no extension sets one:
+// only the host's own code does, through withDialogLink.
+const DIALOG_LINK = Symbol("pi-studio.dialogLink");
+
+type LinkedDialogOptions = ExtensionUIDialogOptions & { [DIALOG_LINK]?: { url: string } };
+
+/** `opts` for a `ui.input` whose dialog also offers to open or copy `url`. */
+export function withDialogLink(
+  opts: ExtensionUIDialogOptions | undefined,
+  url: string,
+): ExtensionUIDialogOptions {
+  const linked: LinkedDialogOptions = { ...opts, [DIALOG_LINK]: { url } };
+  return linked;
 }
 
 // ── Signal / timeout helper ──────────────────────────────────────────────────
@@ -845,6 +864,7 @@ export function createExtensionUIContext(bridge: Bridge): PiStudioExtensionUICon
             undefined,
             dismiss.signal,
             toBlockedKind(opts?.blockedKind) ?? "question",
+            (opts as LinkedDialogOptions | undefined)?.[DIALOG_LINK],
           ),
         undefined,
         () => dismiss.abort(),

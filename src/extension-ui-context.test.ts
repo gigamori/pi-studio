@@ -29,7 +29,8 @@ vi.mock("@earendil-works/pi-coding-agent", () => ({
 }));
 
 await import("./vscode-platform.ts");
-const { createExtensionUIContext, OVERLAY_MIN_COLUMNS } = await import("./extension-ui-context.ts");
+const { createExtensionUIContext, OVERLAY_MIN_COLUMNS, withDialogLink } =
+  await import("./extension-ui-context.ts");
 const { splitReverseVideo } = await import("./webview/ansi-strip.ts");
 
 interface RecordedBridge {
@@ -262,6 +263,38 @@ describe("createExtensionUIContext — dialog wiring", () => {
     expect(await ctx.editor("Edit", "prefill")).toBe("edited");
     expect(state.editorCalls[0]).toEqual({ message: "Edit", value: "prefill" });
     expect(state.inputCalls).toHaveLength(0);
+  });
+});
+
+describe("createExtensionUIContext — the link of an input dialog", () => {
+  const URL_HERE = "https://auth.example.com/authorize";
+
+  it("hands the bridge the link withDialogLink put into the options, and keeps the other options", async () => {
+    const { bridge } = makeBridge({ inputResult: "answer" });
+    const context = createExtensionUIContext(bridge);
+    const aborted = new AbortController();
+    aborted.abort();
+
+    await context.input("T", "P", withDialogLink({ blockedKind: "auth" }, URL_HERE));
+    const unasked = await context.input(
+      "T",
+      "P",
+      withDialogLink({ signal: aborted.signal }, URL_HERE),
+    );
+
+    expect(vi.mocked(bridge.inputViaWebView).mock.calls).toEqual([
+      ["T", "P", undefined, undefined, expect.any(AbortSignal), "auth", { url: URL_HERE }],
+    ]);
+    expect(unasked).toBeUndefined();
+  });
+
+  it("hands the bridge no link for options without one", async () => {
+    const { bridge } = makeBridge({ inputResult: "answer" });
+    const context = createExtensionUIContext(bridge);
+
+    await context.input("T", "P");
+
+    expect(vi.mocked(bridge.inputViaWebView).mock.calls[0]?.[6]).toBeUndefined();
   });
 });
 

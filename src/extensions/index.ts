@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { platform } from "../core/platform.ts";
+import { currentOrigin } from "../core/origin-context.ts";
 import { claudeAgentSdkSource } from "../claude-agent-sdk/source.ts";
 import { createTodolistExtension, type SaveFn } from "@gigamori/pi-todolist";
 import { createRoleModeExtension } from "@gigamori/pi-role-mode";
@@ -133,8 +134,12 @@ export function createBuiltinExtensionEntry(
  * Opens an MCP OAuth authorization URL in the user's browser. The URL comes from a server's OAuth
  * metadata, so only http and https are opened; any other scheme is reported instead. The sign-in
  * can go on without the browser, because the URL is also shown to the user.
+ *
+ * Work a browser page started (Power access) does not open it on the PC: it returns true, and the
+ * page's user opens it from the link the sign-in shows. It reads `fromBrowser`, so the URL stays the
+ * page's after the page has moved to another session. Not in Restricted access (`sharedHost`).
  */
-function openExternalUrl(url: string): void {
+function openExternalUrl(url: string, sharedHost: boolean): boolean {
   let protocol: string | undefined;
   try {
     protocol = new URL(url).protocol;
@@ -146,9 +151,11 @@ function openExternalUrl(url: string): void {
       "warning",
       `MCP sign-in: not opening a URL that is not http or https (${protocol ?? "not a valid URL"}).`,
     );
-    return;
+    return false;
   }
+  if (!sharedHost && currentOrigin()?.fromBrowser) return true;
   void platform().env.openExternal(url);
+  return false;
 }
 
 /**
@@ -181,7 +188,7 @@ export function getBuiltinExtensionEntries(
         // Restricted access fixes `pi.codemode.enabled` off (SHARED_HOST_CONFIG), so the wrap's
         // "turn it on" notice for demoted MCP tools has nothing a member could act on.
         { context: "main", ...(options.sharedHost ? { codemodeHeldOff: true } : {}) },
-        { openUrl: openExternalUrl },
+        { openUrl: (url) => openExternalUrl(url, options.sharedHost === true) },
       ),
     ),
     createBuiltinExtensionEntry("codemode", (pi) => createCodemodeExtension()(pi)),
@@ -1282,7 +1289,7 @@ export function buildExtensionRegistrations(
                   config.get<string>("childSession.mcp.declaredChildren") ?? "exclude",
                 ),
               },
-              { openUrl: openExternalUrl },
+              { openUrl: (url) => openExternalUrl(url, deps.sharedHost !== undefined) },
             )
           : undefined,
     },

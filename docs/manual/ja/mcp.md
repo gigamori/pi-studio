@@ -67,7 +67,7 @@ stdio サーバのコマンドは、サーバが起動した時点で、**確認
 
 - サーバはセッション開始時にバックグラウンドで接続する。最初のプロンプトは `direct` の tool を持つサーバを最大 10 秒待つ。tool は接続後に現れる。
 - チャットのタブは、それぞれ自分でサーバに接続する。接続するのはそのタブのセッションを読み込んだとき（新しいタブ、または復元したタブに切り替えたとき）で、タブを閉じたときか、ウィンドウの最後のチャットビューを閉じたときに切断する。読み込んだタブが複数あると、stdio サーバはタブごとに 1 つずつ動く。
-- 引数なしの `/mcp` はマネージャを開く（[マネージャ](#マネージャ) を参照）。`/mcp login <server>`・`/mcp logout <server>`・`/mcp reconnect <server>` はマネージャを使わず 1 つのサーバに対して動く。OAuth のサインインはブラウザを開き（認可 URL が `http` か `https` のときだけ。ほかの scheme は開かず、警告を出す）、認可 URL を通知に表示し、ブラウザのリダイレクト先の URL を入力ダイアログで尋ねる（ブラウザが別のマシンで動いているときは、その URL を貼り付ける）。OAuth の credential は `<agentDir>/mcp-auth.json` に保存され、pi CLI と同じ file を使う。サーバのログは `<agentDir>/mcp.log` に書かれる。
+- 引数なしの `/mcp` はマネージャを開く（[マネージャ](#マネージャ) を参照）。`/mcp login <server>`・`/mcp logout <server>`・`/mcp reconnect <server>` はマネージャを使わず 1 つのサーバに対して動く。OAuth のサインインはブラウザを開き（認可 URL が `http` か `https` のときだけ。ほかの scheme は開かず、警告を出す）、認可 URL を通知に表示し、ブラウザのリダイレクト先の URL を入力ダイアログで尋ねる（ブラウザが別のマシンで動いているときは、その URL を貼り付ける）。Power access のページから始めたサインインでは、この PC のブラウザは開きません（[Power access のページからサインインする](#power-access-のページからサインインする)）。OAuth の credential は `<agentDir>/mcp-auth.json` に保存され、pi CLI と同じ file を使う。サーバのログは `<agentDir>/mcp.log` に書かれる。
 - resource を持つサーバがあると、tool `list_mcp_resources`・`list_mcp_resource_templates`・`read_mcp_resource` が加わる。
 - tool がモデルに返す text からは ANSI のエスケープ列と制御文字を除く（TAB・LF・CR は残す）。MCP の tool を呼ぶ別の tool が text の代わりに受け取る `structuredContent` の文字列と object の key からも除く。20 KB を超える text は中央を省いてモデルに渡し、全文は一時 file に保存する。保存した file は除去の対象外。緩和策であり防御境界ではない。
 - stdio サーバには、短い環境変数の一覧と設定の `env` だけを渡す: Windows は `APPDATA`・`HOMEDRIVE`・`HOMEPATH`・`LOCALAPPDATA`・`PATH`・`PROCESSOR_ARCHITECTURE`・`SYSTEMDRIVE`・`SYSTEMROOT`・`TEMP`・`USERNAME`・`USERPROFILE`・`PROGRAMFILES`、それ以外は `HOME`・`LOGNAME`・`PATH`・`SHELL`・`TERM`・`USER`。Windows では OS が `LOGONSERVER`・`USERDOMAIN`・`WINDIR` も子プロセスに渡す。pi CLI は環境変数をすべて渡すので、CLI で動くサーバが Pi Studio では変数不足で動かないことがある。その変数をサーバの `env` に足す。
@@ -93,6 +93,17 @@ exposure と有効・無効の変更は、`/reload` なしで、操作したタ�
 **exposure `codemode`。** サーバで `codemode` を選ぶと、そのサーバを定義している `mcp.json` に `"exposure": "codemode"` を書くので、選択は `/reload` や再起動の後も残る。（pi 自身の manager は、`codemode` が pi の既定なのでキーを消す。Pi Studio は `exposure` の無いサーバを `direct` として読むため、値を書く。）サーバの tool はモデルに宣言されず、`codemode` tool の script が呼ぶ（[codemode.md](codemode.md) を参照）。これが働くのは `pi.codemode.enabled` が on の間で、off の間は tool は登録されるだけで、`tool_search` が有効なら `tool_search` だけがモデルのために読み込める。
 
 サインイン画面で URL を copy する手段が無いときは、[トラブルシューティング](#トラブルシューティング)を参照してください。
+
+## Power access のページからサインインする
+
+[Power access](browser-access.md) のページから始めたサインインでは、この PC のブラウザは開きません。いま使っている端末で、ページからサインインのページを開きます。
+
+- **`/mcp login <server>`** は、戻り先の URL を待つダイアログを出します。ダイアログにはサインインの URL と、**Open**・**Copy URL** も出ます。別の端末からはこちらを使ってください。貼り付け先が普通の入力欄です。ダイアログはそのセッションを表示するすべての画面に出て、VS Code で **Open** を押すと、この PC のブラウザが開きます。
+- **マネージャ**（`/mcp` の後に **Sign in**）は、画面にサインインの URL をリンクとして出します。
+
+承認すると、ブラウザはこの PC のアドレス（`http://127.0.0.1:…/callback?…`）へ移ります。この PC のブラウザなら、サインインはそのまま完了します。別の端末ではそのアドレスは開けません。ブラウザのアドレス欄からコピーして、サインインの入力欄に貼り、Enter を押します。貼ったアドレスは認可コードを含んでページの接続を流れるので、別の端末からは `https` の origin を使ってください（[security-browser-access.md](security-browser-access.md#browser-access-power-access)）。
+
+サインインが待つのは 5 分です。過ぎると、ダイアログが開いたままでも失敗して通知が出ます。もう一度実行してください。
 
 ## tool_search
 

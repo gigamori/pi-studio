@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyToolClamp } from "@gigamori/pi-child-session-core";
+import { createExtensionUIContext } from "../extension-ui-context.ts";
 import {
   CHILD_MCP_IDLE_CLOSE_MS,
+  createStudioMcpExtension,
   DEMOTED_TOOLS_NOTICE,
   isMcpToolName,
   resolveDeclaredChildrenMode,
@@ -9,6 +11,18 @@ import {
   wrapMcpExtension,
   type McpHostContext,
 } from "./mcp-host.ts";
+
+const upstream = vi.hoisted(() => ({
+  create: undefined as undefined | ((options: any) => (pi: any) => void),
+}));
+vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, any>>();
+  return {
+    ...actual,
+    createMcpExtension: (options: unknown) =>
+      (upstream.create ?? actual.createMcpExtension)(options),
+  };
+});
 
 type Handler = (event: any, ctx: any) => unknown;
 
@@ -356,7 +370,7 @@ describe("the mcp command", () => {
     expect(log).toEqual(["tui"]);
   });
 
-  it("passes a call with arguments the very context it received, and a call without arguments a context that forwards everything but mode to the original", async () => {
+  it("passes a call with arguments a context that forwards everything but ui.input to the original, and a call without arguments one that forwards everything but mode", async () => {
     const seen: any[] = [];
     const { run } = await loadCommands({ context: "main" }, async (_args, ctx) => {
       seen.push(ctx);
@@ -364,7 +378,10 @@ describe("the mcp command", () => {
     const { ctx, state, ui } = commandCtx();
     await run("mcp", "", ctx);
     await run("mcp", "login", ctx);
-    expect(seen[1]).toBe(ctx);
+    expect(seen[1].mode).toBe("rpc");
+    expect(seen[1].cwd).toBe("/w");
+    expect(seen[1].ui.custom).toBe(ui.custom);
+    expect(seen[1].reload()).toBe("reloaded");
     expect(seen[0]).not.toBe(ctx);
     expect(seen[0].mode).toBe("tui");
     expect(ctx.mode).toBe("rpc");
@@ -1377,5 +1394,80 @@ describe("closing the servers of settled children", () => {
       child: asChild.handlers.has("agent_settled"),
       main: asMain.handlers.has("agent_settled"),
     }).toEqual({ child: true, main: false });
+  });
+});
+
+describe("the sign-in link of /mcp login", () => {
+  afterEach(() => {
+    upstream.create = undefined;
+  });
+
+  function deferred() {
+    let resolve!: () => void;
+    const promise = new Promise<void>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  async function signInCommand(leftToPage: boolean) {
+    const gates = new Map<string, ReturnType<typeof deferred>>();
+    upstream.create = (options) => (pi) => {
+      pi.registerCommand("mcp", {
+        handler: async (args: string, ctx: any) => {
+          const name = args.split(" ")[1]!;
+          if (name !== "silent") options.openUrl(`https://auth.example.com/${name}`);
+          await gates.get(name)?.promise;
+          await ctx.ui.input(name, "placeholder");
+        },
+      });
+    };
+    const fake = fakePi();
+    await createStudioMcpExtension({ context: "main" }, { openUrl: () => leftToPage })(fake.pi);
+    const links: Array<[string, unknown]> = [];
+    const ui = createExtensionUIContext({
+      inputViaWebView: async (title: string, ...rest: unknown[]) => {
+        links.push([title, rest[5]]);
+        return null;
+      },
+    } as never);
+    const run = (name: string) => fake.run("mcp", `login ${name}`, { cwd: "/w", ui });
+    return { run, links, gates };
+  }
+
+  it("puts the URL left to the page on the input dialog", async () => {
+    const { run, links } = await signInCommand(true);
+
+    await run("docs");
+
+    expect(links).toEqual([["docs", { url: "https://auth.example.com/docs" }]]);
+  });
+
+  it("adds no link when the host opened the URL, or when no URL was handed out", async () => {
+    const opened = await signInCommand(false);
+    await opened.run("docs");
+    const left = await signInCommand(true);
+    await left.run("silent");
+
+    expect(opened.links).toEqual([["docs", undefined]]);
+    expect(left.links).toEqual([["silent", undefined]]);
+  });
+
+  it("keeps the URL of each of two calls that overlap", async () => {
+    const { run, links, gates } = await signInCommand(true);
+    gates.set("first", deferred());
+    gates.set("second", deferred());
+
+    const first = run("first");
+    const second = run("second");
+    gates.get("first")!.resolve();
+    await first;
+    gates.get("second")!.resolve();
+    await second;
+
+    expect(links).toEqual([
+      ["first", { url: "https://auth.example.com/first" }],
+      ["second", { url: "https://auth.example.com/second" }],
+    ]);
   });
 });
