@@ -87,12 +87,16 @@ export interface ExpectedSnapshot {
  * `gitConfigArgs` are `-c` options for the status call. A status call hashes a
  * tracked file whose stat data changed, which runs the file's clean filter; a
  * caller that must not run the user's filters passes the options that empty them.
+ *
+ * `repoTop` is the git top-level of `cwd` when the caller has just read it, in git's spelling;
+ * it saves the lookup.
  */
 export function captureExpectedPaths(
   cwd: string,
   gitConfigArgs: readonly string[] = [],
+  repoTop: string | undefined = undefined,
 ): ExpectedSnapshot {
-  const repoTop = gitTopLevel(cwd);
+  repoTop ??= gitTopLevel(cwd);
   return { repoTop, expected: expectedPresentPaths(repoTop, gitConfigArgs) };
 }
 

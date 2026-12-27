@@ -2,6 +2,51 @@
 
 設計判断の記録・解決済み問題の経緯・実装時に踏んだ罠のアーカイブ。**現在も未解決の問題・制約は [known-issues.md](known-issues.md)**、機能追加の手順は [extending.md](extending.md) を参照。本書の各節は「なぜ今の実装がこうなっているか」を将来の変更時に参照するためのもの。
 
+## checkpoint と restore が起動する git を減らす: `rev-parse` を 1 回にまとめ、文字列の `execSync` をやめ、restore の根を 1 回にする（2026-12-27）
+
+今の構造は [architecture.md](architecture.md) の `checkpoint-repo-probe.ts` と `checkpoint-capture-guard.ts` の行。ここには決めた理由と、振る舞いが変わる点と、測定を置く。
+
+**背景**: 作業ツリーが 4 ファイルの repo でも、checkpoint 1 回が git を 16 回、restore 1 回が確認の質問ありで 33 回起動していた。起動はすべて同期・直列で、host がその間止まる。checkpoint の 16 回のうち 8 回が `rev-parse` で、その 5 回は cmd.exe を介していた。
+
+**決めたこと**（候補 A・B・D。調査の記録 `git-test-cost-inventory.md` の候補名）:
+
+- **A**: `ensureGitRepo` の入口で `git rev-parse --git-dir --show-toplevel --path-format=absolute --git-common-dir HEAD --abbrev-ref HEAD` を 1 回起動し、「repo か」「最初の commit があるか」をその出力と終了コードから決める。`ready` のときは同じ出力から `captureExpectedPaths` の根、親 commit、`headSha`、`branchName`、`gitCommonDir` を取り、それぞれの起動を省く。出力と終了コードの形が予想どおりでないとき（打ち切り、git が無い、想定外の exit）は、今までの `isGitRepo` と `hasInitialCommit` に戻す。`git init` と最初の commit の前後は、dialog の間に作業ツリーが変わりうるので、この結果を使わず、今までの確認をそのまま残す。
+- **B**: 次の 5 箇所（`isGitRepo`、`hasInitialCommit`、`getHeadAndBranch` の 2 つ、`ChatCore.getGitRepoRoot`）を、文字列の `execSync` から配列の `execFileSync` にした（オプションはそのまま）。全部がすべてのエラーを捨てているので、git が無いときのエラーの形が変わっても呼び出し側の結果は同じ。
+- **D**: `restoreCheckpoint` は、確認の質問の前で `getGitRepoRoot(cwd)` を 1 回だけ起動して、ゲートと質問の文面の `root` に使う。他のチャットの根を読む `countOtherChats` は、cwd の文字列を鍵にした 1 回限りの写しを使う（同じ文字列の cwd は起動しない）。写しは質問を出すまでの同期の区間だけで使い、質問の後の安全 snapshot は新しく引く。
+
+**振る舞いが変わる点**:
+
+- **UNC パスの作業 dir**（`\\host\share\…`）。cmd.exe は UNC を cwd にできず `C:\Windows` で git を動かすので（観測）、これまでは `isGitRepo` が常に false、`getGitRepoRoot` が常に `undefined` だった（repo でない扱い。記録の `repoRoot` も `undefined`）。B の後は git が答えるので、同じ repo で checkpoint が普通に取れ、`repoRoot` も入る。`getGitRepoRoot` の契約（「repo でないときだけ `undefined`」）に合うので、直しとして受けた。cmd.exe を残して同じ振る舞いにすると、B の削減が打ち消される。`updateGitBranch`、`git init`、最初の commit はまだ cmd.exe 経由で、その制約は [known-issues.md](known-issues.md) にある。
+- **記録の値を読む時点**: `headSha`、`branchName`、`gitCommonDir`、親 commit は、以前はステージや `update-ref` の後で読んでいたが、今は checkpoint の始めの probe で読む。数百 ms の間に外で commit やブランチの切替があれば値が違う。読み手は記録に書くだけ（非テストの `src/` で読む場所は見つからなかった）。このズレを避けるなら、probe を根・共通 dir だけにして HEAD とブランチを `update-ref` の後で 1 回にまとめて読む形があり、checkpoint を 10 回ではなく 12 回にする。
+
+**測定**（2026-12-27、pi-studio `6aa067a` の作業ツリー、git 2.50.1.windows.1、Node v24.22.1、Windows 11。1 chat、4 ファイルの fixture、`child_process` を包んで呼び出しごとに `GIT_TRACE2_EVENT` を割り当てる harness。2 プロセスで、変更前・変更後とも全部同じ数）:
+
+| 操作                                               | 変更前 git / shell | 変更後 git / shell |
+| -------------------------------------------------- | ------------------ | ------------------ |
+| checkpoint（自動・`ensure`・手動、ツリーが dirty） | 16 / 5             | 10 / 0             |
+| checkpoint（ツリーが clean）                       | 15 / 5             | 9 / 0              |
+| restore（質問あり）                                | 33 / 8             | 25 / 0             |
+| restore（変更なし、質問なし）                      | 31 / 6             | 25 / 0             |
+| undo（質問あり）                                   | 22 / 3             | 20 / 0             |
+
+- `rev-parse` は checkpoint で 8 → 2、restore（質問あり）で 15 → 7。diff の 3 行（4 / 12 / 24 回）の git は変わらない。
+- 2 chat（どちらも同じ cwd）では、restore（質問あり）が 34 → 25。D の写しが同じ文字列の cwd を引かないので、他のチャット 1 つで増えなくなった。
+- shell の列は harness の host を新しい `ChatCore.getGitRepoRoot` の形（`execFileSync`）にしたときの値。host を旧の形のままにすると、host の呼び出し 1 回につき shell が 1 回増える。
+
+### 採らなかった案・後回しにした案
+
+- **G**（`add` が exit 0 なら `status` と `ls-tree` を省く）: capture guard の契約（「比べる基準は `add` が見た作業ツリー」、「省いたパスは書いた tree から決める」）を変えるので、入れない。契約を保つことを利用者が選んだ。入れればさらに 2、3 回減る。
+- **host の `getGitRepoRoot` を `createCheckpoint` からなくして probe の根で代える**（1 回減る）: `Checkpoint.repoRoot` を決めるのが host か manager かを変える。テストの host が固定値を返すので記録の値も変わる。内部契約の変更に当たるので入れなかった。
+- **C**（ページ向けの text diff の作業ツリーを 2 回取り込む）、**E**（確認の質問のない restore で、質問の前に取り込んだ tree を安全 snapshot に使い回す）、**F**（`--show-prefix` の 2 回目）: 別の操作や別の設計を要するので後回し。F は、質問も安全 snapshot も無い undo では 2 回の読みの間に `await` が無く、使い回せば 1 回減る（それ以外の経路では間に `await` がある）。
+- **文字列の `execSync` の残り 4 箇所**（`updateGitBranch` の 2、`git init`、最初の commit）: 通知に出る `e.message` の文を見る必要があり、別の掃除として残した。`git commit --allow-empty -m "init"` を配列にすると、エコーされるコマンドの引用符だけが変わることを確かめてある（失敗時の `Command failed: <cmd>` の行）。
+
+### 検証と限界
+
+- 「repo でない」「最初の commit が無い」「その他」の見分けは、実際の git 2.50.1 で 17 種類の cwd（repo でない、commit 無し、通常、サブディレクトリ、linked work tree、detached HEAD、`HEAD` という名のファイル、git dir の中、所有者違い、bare、壊れた ref、非 ASCII のパス、UNC など）で、今までの 2 つの確認と一致することを確かめた（UNC だけが cmd.exe 由来の違い）。テストはそのうち 12 種類を `src/checkpoint-repo-probe.test.ts` が実 git で固定している。
+- 確かめていない: 2.31 より古い git、Linux と macOS、実際に固まった git、`.cmd`・`.bat` の薄い包みだけで git がある機械、UNC の作業 dir での通しの checkpoint。harness は本物の `ChatCore` と VS Code を読まない。
+- git の起動数を数えるテストは suite に入れなかった。正確な回数の表明は、git を正当に 1 回足すだけで壊れる。代わりに `src/checkpoint-manager-git-launches.test.ts` が、restore での根の問い合わせが質問の前で何回で、どの cwd かを固定している。
+- probe が判定なしで終わる場合（打ち切り・git が無い）の `ensureGitRepo` の扱いは `src/checkpoint-manager-probe-fallback.test.ts` が固定している（`runRepoProbe` を差し替え、repo・repo でない・最初の commit が無いの 3 種で、質問の有無と記録を確かめる）。`unknown` を「repo でも commit もある」や「repo でない」に取り違えると落ちることを、取り違えた版で確かめた。pi-studio-web-host は、この worktree の pi-studio を `file:../pi-studio` が指す配置の detached worktree で、build・`npm test`（26 ファイル 654 件）・`npm run smoke`（63 件）が通った。
+
 ## `pnpm test` のワーカー数を 8 に固定する（2026-12-27）
 
 規則の現在形は [test-constraints.md](test-constraints.md) の「At the default worker count the real-git test files slow each other past their limits」。ここには経緯、測定、決めた理由、採らなかった案を残す。

@@ -5844,7 +5844,7 @@ export abstract class ChatCore<A extends ModelCatalogPort = ModelCatalogPort> {
     const cp = require("child_process") as typeof import("child_process");
     try {
       const toplevel = cp
-        .execSync("git rev-parse --show-toplevel", {
+        .execFileSync("git", ["rev-parse", "--show-toplevel"], {
           cwd,
           encoding: "utf8",
           timeout: 3000,

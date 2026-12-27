@@ -223,3 +223,32 @@ describe("SkipWarningDeduper", () => {
     expect(d.shouldWarn(["nul", "con"])).toBe(true);
   });
 });
+
+describe("captureExpectedPaths with a repository top the caller has read", () => {
+  it("gives the same snapshot as the lookup when the top is the one git reports", () => {
+    const dir = makeRepo();
+    fs.writeFileSync(path.join(dir, "a.txt"), "a\n");
+    commit(dir, "init");
+    fs.writeFileSync(path.join(dir, "new.txt"), "new\n");
+    const top = git(dir, ["rev-parse", "--show-toplevel"]);
+
+    const given = captureExpectedPaths(dir, [], top);
+
+    expect(given).toEqual(captureExpectedPaths(dir));
+    expect(given.repoTop).toBe(top);
+    expect(given.expected).toEqual(["new.txt"]);
+  });
+
+  it("takes the given top as it is and does not look one up", () => {
+    const dir = makeRepo();
+    fs.writeFileSync(path.join(dir, "a.txt"), "a\n");
+    commit(dir, "init");
+    const other = makeRepo();
+    fs.writeFileSync(path.join(other, "other.txt"), "other\n");
+
+    const given = captureExpectedPaths(dir, [], other);
+
+    expect(given.repoTop).toBe(other);
+    expect(given.expected).toEqual(["other.txt"]);
+  });
+});

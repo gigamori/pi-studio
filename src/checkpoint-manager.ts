@@ -38,6 +38,7 @@ import {
   captureExpectedPaths,
   SkipWarningDeduper,
 } from "./checkpoint-capture-guard.ts";
+import { classifyRepoProbe, runRepoProbe, type RepoFacts } from "./checkpoint-repo-probe.ts";
 import { buildRestoreNotice, type RestoreWarning } from "./checkpoint-restore-notice.ts";
 import {
   buildRestoreQuestion,
@@ -943,12 +944,17 @@ export class CheckpointManager implements CheckpointBridge {
     let branchName = "";
     try {
       headSha = cp
-        .execSync("git rev-parse HEAD", { cwd, encoding: "utf8", timeout: 3000, stdio: "pipe" })
+        .execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd,
+          encoding: "utf8",
+          timeout: 3000,
+          stdio: "pipe",
+        })
         .trim();
     } catch {}
     try {
       branchName = cp
-        .execSync("git rev-parse --abbrev-ref HEAD", {
+        .execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
           cwd,
           encoding: "utf8",
           timeout: 3000,
@@ -982,8 +988,14 @@ export class CheckpointManager implements CheckpointBridge {
    *
    * All git calls use execFileSync with an argument array, so a (user-supplied) checkpoint label
    * can never be interpreted as a shell fragment (review H4).
+   *
+   * `repoTop` is the work tree root of `cwd` when the caller has just read it; it saves the lookup
+   * the capture guard would otherwise make.
    */
-  private stageWorkTree(cwd: string): {
+  private stageWorkTree(
+    cwd: string,
+    repoTop?: string,
+  ): {
     tree: string;
     expectedSnapshot: ReturnType<typeof captureExpectedPaths>;
   } {
@@ -1032,7 +1044,7 @@ export class CheckpointManager implements CheckpointBridge {
       } catch {
         // no HEAD yet — leave the temp index empty
       }
-      const expectedSnapshot = captureExpectedPaths(cwd);
+      const expectedSnapshot = captureExpectedPaths(cwd, [], repoTop);
       gitTolerant([...noCrlf, "add", "-A", "--ignore-errors"], 10000);
       const tree = git([...noCrlf, "write-tree"], 10000);
       if (!tree) throw new Error("git write-tree returned empty");
@@ -1186,15 +1198,20 @@ export class CheckpointManager implements CheckpointBridge {
   /**
    * How many other chats of this window work in the work tree `root` is the root of. The registry
    * holds this window's chats only; other windows, the web host and the pi CLI are not seen.
+   * `rootOf` answers the root of a chat's cwd; the default asks the host each time.
    */
-  private countOtherChats(root: string | undefined, sessionId: string | undefined): number {
+  private countOtherChats(
+    root: string | undefined,
+    sessionId: string | undefined,
+    rootOf: (cwd: string) => string | undefined = (c) => this.host.getGitRepoRoot(c),
+  ): number {
     const self = sessionId ?? this.host.activeSession?.sessionId;
     let count = 0;
     for (const id of this.host.sessionRegistry.keys()) {
       if (id === self) continue;
       const wp = this.workplaceFor(id);
       if (wp.kind !== "dir" || !wp.cwd) continue;
-      if (sameRepoRoot(root, this.host.getGitRepoRoot(wp.cwd))) count++;
+      if (sameRepoRoot(root, rootOf(wp.cwd))) count++;
     }
     return count;
   }
@@ -1242,7 +1259,7 @@ export class CheckpointManager implements CheckpointBridge {
   private isGitRepo(cwd: string): boolean {
     const cp = require("child_process") as typeof import("child_process");
     try {
-      cp.execSync("git rev-parse --git-dir", {
+      cp.execFileSync("git", ["rev-parse", "--git-dir"], {
         cwd,
         encoding: "utf8",
         timeout: 3000,
@@ -1257,7 +1274,7 @@ export class CheckpointManager implements CheckpointBridge {
   private hasInitialCommit(cwd: string): boolean {
     const cp = require("child_process") as typeof import("child_process");
     try {
-      cp.execSync("git rev-parse --verify HEAD", {
+      cp.execFileSync("git", ["rev-parse", "--verify", "HEAD"], {
         cwd,
         encoding: "utf8",
         timeout: 3000,
@@ -1270,8 +1287,32 @@ export class CheckpointManager implements CheckpointBridge {
   }
 
   /**
-   * For manual creation: prompt to git init + initial commit; returns true if
-   * cwd is now a usable git repo.
+   * Whether `cwd` is in a git repository and that repository has a commit, from one probe launch
+   * (`checkpoint-repo-probe.ts`). `facts` is set only when the probe read them; the caller then
+   * skips the lookups they stand for. A probe that shows a repository but no HEAD commit
+   * (`repoHeadUnknown`) is settled by `hasInitialCommit` alone; one that gives no verdict
+   * (`unknown`) by `isGitRepo` and then `hasInitialCommit`.
+   */
+  private probeRepo(cwd: string): { isRepo: boolean; hasCommit: boolean; facts?: RepoFacts } {
+    const probe = classifyRepoProbe(runRepoProbe(cwd));
+    switch (probe.kind) {
+      case "ready":
+        return { isRepo: true, hasCommit: true, facts: probe.facts };
+      case "notRepo":
+        return { isRepo: false, hasCommit: false };
+      case "repoHeadUnknown":
+        return { isRepo: true, hasCommit: this.hasInitialCommit(cwd) };
+      case "unknown": {
+        const isRepo = this.isGitRepo(cwd);
+        return { isRepo, hasCommit: isRepo && this.hasInitialCommit(cwd) };
+      }
+    }
+  }
+
+  /**
+   * For manual creation: prompt to git init + initial commit; returns the facts the first probe
+   * read (none after a setup step, which makes them out of date) when cwd is now a usable git
+   * repo, and undefined when it is not.
    *
    * `owner` (U-O6): the attributed session id, threaded in from
    * `createCheckpoint`'s `opts.attribution.sessionId`. It owns the three
@@ -1289,16 +1330,17 @@ export class CheckpointManager implements CheckpointBridge {
     bypassAutoDecline = false,
     owner?: string,
     noPrompt?: NoPromptProbe,
-  ): Promise<boolean> {
-    if (this.isGitRepo(cwd) && this.hasInitialCommit(cwd)) return true;
+  ): Promise<{ facts?: RepoFacts } | undefined> {
+    const state = this.probeRepo(cwd);
+    if (state.isRepo && state.hasCommit) return { facts: state.facts };
 
     if (origin === "auto" && !bypassAutoDecline) {
       const declined = this.host.workspaceState.get<boolean>(CHECKPOINT_AUTO_DECLINED_KEY, false);
-      if (declined) return false;
+      if (declined) return undefined;
       // The no-prompt path (`ensure`): the state that would ask to initialize git is a refusal.
       if (noPrompt) {
         noPrompt.skipped = true;
-        return false;
+        return undefined;
       }
       // U-O6 site 1/6: owner passed through. Reached only via
       // `maybeCreateAutoCheckpointForTool` -> `createCheckpoint`, which
@@ -1311,9 +1353,9 @@ export class CheckpointManager implements CheckpointBridge {
       );
       if (choice === "Don't ask again") {
         await this.host.workspaceState.update(CHECKPOINT_AUTO_DECLINED_KEY, true);
-        return false;
+        return undefined;
       }
-      if (choice !== "Set up git checkpoint") return false;
+      if (choice !== "Set up git checkpoint") return undefined;
     }
 
     const cp = require("child_process") as typeof import("child_process");
@@ -1328,7 +1370,7 @@ export class CheckpointManager implements CheckpointBridge {
           undefined,
           owner,
         );
-        if (choice !== "Run git init") return false;
+        if (choice !== "Run git init") return undefined;
       }
       try {
         cp.execSync("git init", { cwd, encoding: "utf8", timeout: 5000, stdio: "pipe" });
@@ -1337,7 +1379,7 @@ export class CheckpointManager implements CheckpointBridge {
           "warning",
           `git init failed: ${e instanceof Error ? e.message : String(e)}`,
         );
-        return false;
+        return undefined;
       }
     }
     if (!this.hasInitialCommit(cwd)) {
@@ -1349,7 +1391,7 @@ export class CheckpointManager implements CheckpointBridge {
           undefined,
           owner,
         );
-        if (choice !== "Create initial commit") return false;
+        if (choice !== "Create initial commit") return undefined;
       }
       try {
         cp.execSync('git commit --allow-empty -m "init"', {
@@ -1363,11 +1405,11 @@ export class CheckpointManager implements CheckpointBridge {
           "warning",
           `git commit failed: ${e instanceof Error ? e.message : String(e)}`,
         );
-        return false;
+        return undefined;
       }
     }
     this.updateGitBranch();
-    return true;
+    return {};
   }
 
   /**
@@ -1596,17 +1638,15 @@ export class CheckpointManager implements CheckpointBridge {
     // dialogs (sites 1/6, 2/6, 3/6). `undefined` when no attribution was given
     // (a manual checkpoint whose command has no origin), matching the dialogs'
     // own ownerless fallback.
-    if (
-      !(await this.ensureGitRepo(
-        cwd,
-        origin,
-        opts?.bypassAutoDecline,
-        opts?.attribution?.sessionId,
-        opts?.noPrompt,
-      ))
-    ) {
-      return undefined;
-    }
+    const ensured = await this.ensureGitRepo(
+      cwd,
+      origin,
+      opts?.bypassAutoDecline,
+      opts?.attribution?.sessionId,
+      opts?.noPrompt,
+    );
+    if (ensured === undefined) return undefined;
+    const facts = ensured.facts;
 
     const refusedRoot = this.refusalForRepoShape(cwd);
     if (refusedRoot !== undefined) {
@@ -1624,7 +1664,7 @@ export class CheckpointManager implements CheckpointBridge {
       // holds tracked changes + untracked files, regardless of clean/dirty status. Plumbing is used
       // instead of `git stash create -u`, which behaves inconsistently with untracked-only states
       // across git versions.
-      const { tree, expectedSnapshot } = this.stageWorkTree(cwd);
+      const { tree, expectedSnapshot } = this.stageWorkTree(cwd, facts?.top);
 
       // Decide whether a partial capture (some working-tree path could not be
       // staged) is safe to keep. All-invalid skips → partial checkpoint + a
@@ -1648,10 +1688,14 @@ export class CheckpointManager implements CheckpointBridge {
       }
 
       let parent = "";
-      try {
-        parent = git(["rev-parse", "HEAD"], 3000);
-      } catch {
-        // Empty repo with no commits — checkpoint as parentless commit
+      if (facts !== undefined) {
+        parent = facts.head;
+      } else {
+        try {
+          parent = git(["rev-parse", "HEAD"], 3000);
+        } catch {
+          // Empty repo with no commits — checkpoint as parentless commit
+        }
       }
 
       const commitMsg = `pi-checkpoint: ${origin}${label ? ` ${label}` : ""}`.replace(/\s+/g, " ");
@@ -1689,7 +1733,10 @@ export class CheckpointManager implements CheckpointBridge {
       return undefined;
     }
 
-    const { headSha, branchName } = this.getHeadAndBranch(cwd);
+    const { headSha, branchName } =
+      facts === undefined
+        ? this.getHeadAndBranch(cwd)
+        : { headSha: facts.head, branchName: facts.branch };
     const record: Checkpoint = {
       id,
       ref,
@@ -1704,7 +1751,7 @@ export class CheckpointManager implements CheckpointBridge {
       branchName,
       createdAt: Date.now(),
       repoRoot: this.host.getGitRepoRoot(cwd),
-      gitCommonDir: gitCommonDirOf(cwd),
+      gitCommonDir: facts?.commonDir ?? gitCommonDirOf(cwd),
     };
     this.checkpoints.push(record);
     this.gcCheckpoints(record);
@@ -1964,7 +2011,15 @@ export class CheckpointManager implements CheckpointBridge {
     }
     // A record of another work tree shares the ref namespace but not the tree: restoring it here
     // would write its files into this work tree. Stop before the safety snapshot and `clean -fd`.
-    if (!sameRepoRoot(target.repoRoot, this.host.getGitRepoRoot(cwd))) {
+    // The root of `cwd` is asked once for everything up to the question, which runs without an
+    // `await` in between. The map holds the roots of the other chats' cwds for the question.
+    const hereRoot = this.host.getGitRepoRoot(cwd);
+    const rootsByCwd = new Map<string, string | undefined>([[cwd, hereRoot]]);
+    const rootOf = (c: string): string | undefined => {
+      if (!rootsByCwd.has(c)) rootsByCwd.set(c, this.host.getGitRepoRoot(c));
+      return rootsByCwd.get(c);
+    };
+    if (!sameRepoRoot(target.repoRoot, hereRoot)) {
       platform().ui.notify(
         "warning",
         `Checkpoint belongs to another worktree (${target.repoRoot ?? "unknown"}); restore it from a session working there.`,
@@ -2004,7 +2059,7 @@ export class CheckpointManager implements CheckpointBridge {
     let waitedForAnswer = false;
     if (planned === undefined || planned.total > 0) {
       waitedForAnswer = true;
-      const root = this.host.getGitRepoRoot(cwd) ?? cwd;
+      const root = hereRoot ?? cwd;
       // U-O6 site 4/6: owner = the session the menu was opened for. The list of the paths the
       // restore changes.
       const answer = await this.host.confirmViaWebView(
@@ -2014,7 +2069,7 @@ export class CheckpointManager implements CheckpointBridge {
           cwd,
           label: labelOrIso,
           changes: planned,
-          otherChats: this.countOtherChats(this.host.getGitRepoRoot(cwd), originSessionId),
+          otherChats: this.countOtherChats(hereRoot, originSessionId, rootOf),
         }),
         ["Restore", "Cancel"],
         undefined,

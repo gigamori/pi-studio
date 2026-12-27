@@ -657,6 +657,13 @@ message の先頭行の `wt:<path>`（main の `input` handler、`src/extensions
 - 中の repo への偽の警告（一時 fixture で観測、最終確認 2026-11-14）: HEAD の tree が空の repo に中の repo があると、snapshot のたびに `Checkpoint: skipped 2 path(s) git cannot store (inner/, inner2/). Checkpoint created without them.` が出た。status の `?? inner/` を `checkpoint-capture-guard.ts` が git の持てないパスに分類するため。HEAD の tree が空でない repo の中の repo でも同じ経路を通る（統合テストで通ったが、警告の中身は assert していない）
 - 「Other chats in this window working here」は `host.sessionRegistry` の、origin 以外で stopped でなく、作業場所の repo が同じ session を数える（source で確認）。registry に入るのがタブの session だけで、subagent などの子 session が入らないことは source の読みだけ（未確認）
 
+### checkpoint: 文字列の `execSync`（cmd.exe 経由）で起動する git が 4 箇所残り、UNC パスの作業 dir では失敗する（受容・未修正。最終確認 2026-12-27。起動の結果は実際に実行して観測、利用者への影響は source の読み）
+
+- 対象の 4 箇所は `CheckpointManager.updateGitBranch` の `git rev-parse --abbrev-ref HEAD` と `git symbolic-ref --short HEAD`、`ensureGitRepo` の `git init` と `git commit --allow-empty -m "init"`。どれも文字列の `execSync` で、Windows では cmd.exe を経て git を起動する。
+- cmd.exe は UNC パス（`\\host\share\…`）を cwd にできず、cwd を Windows ディレクトリ（`C:\Windows`）に替えて実行する（観測: UNC の cwd で `execSync("git rev-parse --git-dir")` は exit 128 の「not a git repository」で失敗し、同じ cwd の `cd` は `C:\Windows` を返した。同じ cwd で `execFileSync("git", ["rev-parse", "--git-dir"])` は `.git` を返す。一時 fixture、git 2.50.1.windows.1）。この 4 箇所は、UNC の作業 dir ではなく `C:\Windows` で git を動かす。
+- 影響（source の読みで、実行していない）: `updateGitBranch` は、`C:\Windows` が repo の中でない限りブランチ名を空にする（呼ぶのは `ChatCore` の 1 箇所と `ChatPanelProvider` の 2 箇所、`ensureGitRepo` の setup の後）。UNC 上の git の未設定の dir で「Run git init」や「Create initial commit」に答えると、`C:\Windows` に書けない限り `git init failed` / `git commit failed` の警告が出て checkpoint を取れない。`C:\Windows` に書ける機械で `git init` と空の commit がそこに作られるかは確かめていない。UNC 上の repo の checkpoint と restore の本体は、この 4 箇所を通らない。UNC の作業 dir を使う利用者がいるかは確かめていない。
+- 直すなら「`execFileSync("git", […])` にする」。`git init` と最初の commit は通知に `e.message` を出すので、文の形を見てから。
+
 ### 子セッションの model の QuickPick が、リモートのウィンドウでも machine スコープのキーを Global に書く（2026-10-31、未確認・未修正）
 
 設定パネルは、リモートのウィンドウ（`vscode.env.remoteName` がある）では machine スコープの行を読み取り専用にする（`vscodeEditBlock`）。リモートのウィンドウで Global に書いたときの挙動を確かめていないためである。一方、`AuthModelController.selectChildSessionModel`（`src/auth-model-controller.ts`）は、machine スコープの `pi.childSession.model.*`（provider・model・thinking の 3 キー）を、リモートのウィンドウかどうかを見ずに `ConfigurationTarget.Global` へ書く。
